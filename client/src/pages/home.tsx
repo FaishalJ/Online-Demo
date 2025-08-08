@@ -57,7 +57,7 @@ export default function Home() {
                 onClick={downloadCatalog}
                 variant="outline" 
                 size="lg" 
-                className="group border-2 border-white text-white hover:bg-white hover:text-gray-900 font-semibold transition-all duration-200 hover:shadow-lg backdrop-blur-sm px-6 py-3"
+                className="group border-2 border-white bg-white/10 text-white hover:bg-white hover:text-gray-900 font-semibold transition-all duration-200 hover:shadow-lg backdrop-blur-sm px-6 py-3"
                 data-testid="button-catalog"
               >
                 <Download className="mr-2 h-5 w-5" />

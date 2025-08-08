@@ -44,7 +44,7 @@ export default function Landing() {
                 onClick={downloadCatalog}
                 variant="outline" 
                 size="lg" 
-                className="group border-2 border-white text-white hover:bg-white hover:text-gray-900 font-semibold w-full sm:w-auto px-6 sm:px-8 py-3 text-base sm:text-lg transition-all duration-200 hover:shadow-lg backdrop-blur-sm"
+                className="group border-2 border-white bg-white/10 text-white hover:bg-white hover:text-gray-900 font-semibold w-full sm:w-auto px-6 sm:px-8 py-3 text-base sm:text-lg transition-all duration-200 hover:shadow-lg backdrop-blur-sm"
                 data-testid="button-catalog"
               >
                 <Download className="mr-2 h-5 w-5" />
