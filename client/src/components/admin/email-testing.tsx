@@ -17,9 +17,10 @@ export function EmailTesting() {
 
   const testEmailMutation = useMutation({
     mutationFn: async (emailType: string) => {
-      return await apiRequest("POST", "/api/test-email", { type: emailType });
+      const response = await apiRequest("POST", "/api/test-email", { type: emailType });
+      return await response.json();
     },
-    onSuccess: (data) => {
+    onSuccess: (data: any) => {
       if (data.success) {
         toast({
           title: "Test Email Sent",
