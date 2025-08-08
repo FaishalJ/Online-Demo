@@ -19,3 +19,11 @@ export interface AdminStats {
   lowStockItems: number;
   monthlyRevenue: number;
 }
+
+// Enhanced Product interface
+export interface ProductWithBrand extends Product {
+  brand?: string;
+  sku?: string;
+  features?: string[];
+  specifications?: Record<string, any>;
+}

@@ -14,6 +14,7 @@ import Admin from "@/pages/admin";
 import ComparisonPage from "@/pages/comparison";
 import BulkOrderPage from "@/pages/bulk-order";
 import WishlistPage from "@/pages/wishlist-page";
+import AdminDashboard from "@/pages/admin-dashboard";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -32,6 +33,7 @@ function Router() {
           <Route path="/bulk-order" component={BulkOrderPage} />
           <Route path="/wishlist" component={WishlistPage} />
           <Route path="/admin" component={Admin} />
+          <Route path="/admin-dashboard" component={AdminDashboard} />
         </>
       )}
       <Route component={NotFound} />

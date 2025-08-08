@@ -194,12 +194,20 @@ export default function Navbar() {
                     </a>
                   </DropdownMenuItem>
                   {user.role === 'admin' && (
-                    <DropdownMenuItem asChild>
-                      <Link href="/admin" className="flex items-center space-x-2 cursor-pointer" data-testid="dropdown-admin">
-                        <Shield className="h-4 w-4" />
-                        <span>Admin Panel</span>
-                      </Link>
-                    </DropdownMenuItem>
+                    <>
+                      <DropdownMenuItem asChild>
+                        <Link href="/admin-dashboard" className="flex items-center space-x-2 cursor-pointer" data-testid="dropdown-admin-dashboard">
+                          <Shield className="h-4 w-4" />
+                          <span>Admin Dashboard</span>
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link href="/admin" className="flex items-center space-x-2 cursor-pointer" data-testid="dropdown-admin">
+                          <Settings className="h-4 w-4" />
+                          <span>Admin Panel</span>
+                        </Link>
+                      </DropdownMenuItem>
+                    </>
                   )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
