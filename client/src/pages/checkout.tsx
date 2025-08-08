@@ -120,7 +120,10 @@ export default function Checkout() {
     queryKey: ["/api/cart"],
   });
 
-  const total = cartItems?.reduce((sum, item) => sum + (item.product.price * item.quantity), 0) || 0;
+  const total = cartItems?.reduce((sum, item) => {
+    const price = typeof item.product?.price === 'string' ? parseFloat(item.product.price) : (item.product?.price || 0);
+    return sum + (price * item.quantity);
+  }, 0) || 0;
 
   // Create payment intent when component loads
   useEffect(() => {
@@ -219,10 +222,10 @@ export default function Checkout() {
                     </div>
                     <div className="text-right">
                       <p className="font-medium text-gray-900">
-                        ${(item.product.price * item.quantity).toFixed(2)}
+                        ${((typeof item.product?.price === 'string' ? parseFloat(item.product.price) : (item.product?.price || 0)) * item.quantity).toFixed(2)}
                       </p>
                       <p className="text-sm text-gray-500">
-                        ${item.product.price.toFixed(2)} each
+                        ${(typeof item.product?.price === 'string' ? parseFloat(item.product.price) : (item.product?.price || 0)).toFixed(2)} each
                       </p>
                     </div>
                   </div>
