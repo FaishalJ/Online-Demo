@@ -54,7 +54,7 @@ const emailTemplates = {
               <h3>Order Details</h3>
               <p><strong>Order ID:</strong> #${order.id}</p>
               <p><strong>Order Date:</strong> ${new Date(order.createdAt).toLocaleDateString()}</p>
-              <p><strong>Total Amount:</strong> $${order.totalAmount.toFixed(2)}</p>
+              <p><strong>Total Amount:</strong> $${typeof order.total === 'string' ? parseFloat(order.total).toFixed(2) : (order.total || order.totalAmount || 0).toFixed(2)}</p>
               <p><strong>Status:</strong> ${order.status}</p>
             </div>
             <div class="order-details">
@@ -218,7 +218,7 @@ export const emailService = {
       console.log('📧 Order Confirmation Email (Console Mode):');
       console.log(`To: ${user.email}`);
       console.log(`Order ID: #${order.id}`);
-      console.log(`Amount: $${order.totalAmount.toFixed(2)}`);
+      console.log(`Amount: $${order.total || order.totalAmount || '0.00'}`);
       return true;
     }
 

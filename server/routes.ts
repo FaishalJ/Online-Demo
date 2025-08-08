@@ -516,19 +516,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get user information for email notification
       const user = await storage.getUser(userId);
       if (user) {
-        // Send order confirmation email
-        await emailService.sendOrderConfirmation(order, user);
+        // Send order confirmation email (don't let email failures break order creation)
+        try {
+          await emailService.sendOrderConfirmation(order, user);
+        } catch (emailError) {
+          console.error('Email notification failed, but order was created:', emailError);
+        }
       }
 
       // Check stock levels and send alerts if needed
-      for (const item of cartItems) {
-        const product = item.product;
-        // Note: Stock tracking will be enhanced in future updates
-        // For now, we'll use a mock stock level for demonstration
-        const mockStock = Math.floor(Math.random() * 50) + 1;
-        if (emailService.checkStockLevel(mockStock)) {
-          await emailService.sendStockAlert(product, mockStock);
+      try {
+        for (const item of cartItems) {
+          const product = item.product;
+          // Note: Stock tracking will be enhanced in future updates
+          // For now, we'll use a mock stock level for demonstration
+          const mockStock = Math.floor(Math.random() * 50) + 1;
+          if (emailService.checkStockLevel(mockStock)) {
+            await emailService.sendStockAlert(product, mockStock);
+          }
         }
+      } catch (emailError) {
+        console.error('Stock alert email failed:', emailError);
       }
       
       // Clear cart after successful order
