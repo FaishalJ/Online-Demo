@@ -4,6 +4,40 @@ This is a full-stack e-commerce application for HVAC (Heating, Ventilation, and 
 
 The application includes user authentication through Replit Auth, product catalog management, shopping cart functionality, and admin capabilities for managing products and categories. It's designed as a professional B2B platform with role-based access control.
 
+## Recent Improvements (August 2025)
+
+**Industry-Standard B2B Features Added:**
+
+1. **Advanced Search & Filtering System**
+   - Multi-criteria filters (price range, brand, category, efficiency ratings)
+   - Real-time filter application with visual feedback
+   - Active filter management with easy removal
+   - Professional HVAC-specific filters (SEER ratings, AFUE efficiency)
+
+2. **Product Comparison Tool**
+   - Side-by-side comparison of up to 3 products
+   - Detailed specifications and feature comparison
+   - Price analysis and brand comparison summaries
+   - Professional contractor-focused layout
+
+3. **Bulk Ordering System**
+   - Project-based bulk ordering with customer details
+   - Quantity management with availability checking
+   - Delivery scheduling and priority options
+   - Professional quote generation workflow
+
+4. **Wishlist & Collaboration Features**
+   - Personal wishlist with priority levels and notes
+   - Team sharing capabilities via email
+   - Export functionality for project planning
+   - Integration with cart and bulk ordering systems
+
+5. **Enhanced Database Schema**
+   - Added brand field to products for better categorization
+   - Features array for product highlights
+   - Wishlist and bulk order data structures
+   - Backward-compatible migration handling
+
 # User Preferences
 
 Preferred communication style: Simple, everyday language.

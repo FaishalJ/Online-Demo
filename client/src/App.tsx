@@ -11,6 +11,9 @@ import Products from "@/pages/products";
 import ProductDetail from "@/pages/product-detail";
 import Cart from "@/pages/cart";
 import Admin from "@/pages/admin";
+import ComparisonPage from "@/pages/comparison";
+import BulkOrderPage from "@/pages/bulk-order";
+import WishlistPage from "@/pages/wishlist-page";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -25,6 +28,9 @@ function Router() {
           <Route path="/products" component={Products} />
           <Route path="/products/:id" component={ProductDetail} />
           <Route path="/cart" component={Cart} />
+          <Route path="/comparison" component={ComparisonPage} />
+          <Route path="/bulk-order" component={BulkOrderPage} />
+          <Route path="/wishlist" component={WishlistPage} />
           <Route path="/admin" component={Admin} />
         </>
       )}
