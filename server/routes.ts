@@ -279,7 +279,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const pendingOrders = allOrders.filter(order => order.status === 'pending');
       const monthlyRevenue = allOrders
         .filter(order => {
-          const orderDate = new Date(order.createdAt);
+          const orderDate = order.createdAt ? new Date(order.createdAt) : new Date();
           const now = new Date();
           return orderDate.getMonth() === now.getMonth() && 
                  orderDate.getFullYear() === now.getFullYear();

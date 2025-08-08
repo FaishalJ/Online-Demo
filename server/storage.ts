@@ -110,29 +110,30 @@ export class DatabaseStorage implements IStorage {
 
   // Product operations
   async getProducts(filters?: { categoryId?: string; search?: string; limit?: number; offset?: number }): Promise<Product[]> {
-    let query = db.select().from(products).where(eq(products.isActive, true));
-
+    const conditions = [eq(products.isActive, true)];
+    
     if (filters?.categoryId) {
-      query = query.where(eq(products.categoryId, filters.categoryId));
+      conditions.push(eq(products.categoryId, filters.categoryId));
     }
 
     if (filters?.search) {
-      query = query.where(
-        ilike(products.name, `%${filters.search}%`)
-      );
+      conditions.push(ilike(products.name, `%${filters.search}%`));
     }
 
-    query = query.orderBy(desc(products.createdAt));
+    let baseQuery = db.select()
+      .from(products)
+      .where(and(...conditions))
+      .orderBy(desc(products.createdAt));
 
-    if (filters?.limit) {
-      query = query.limit(filters.limit);
+    if (filters?.limit && filters?.offset) {
+      return await baseQuery.limit(filters.limit).offset(filters.offset);
+    } else if (filters?.limit) {
+      return await baseQuery.limit(filters.limit);
+    } else if (filters?.offset) {
+      return await baseQuery.offset(filters.offset);
     }
 
-    if (filters?.offset) {
-      query = query.offset(filters.offset);
-    }
-
-    return await query;
+    return await baseQuery;
   }
 
   async getProductById(id: string): Promise<Product | undefined> {
@@ -238,13 +239,16 @@ export class DatabaseStorage implements IStorage {
 
   // Order operations
   async getOrders(userId?: string): Promise<Order[]> {
-    let query = db.select().from(orders);
-    
     if (userId) {
-      query = query.where(eq(orders.userId, userId));
+      return await db.select()
+        .from(orders)
+        .where(eq(orders.userId, userId))
+        .orderBy(desc(orders.createdAt));
     }
     
-    return await query.orderBy(desc(orders.createdAt));
+    return await db.select()
+      .from(orders)
+      .orderBy(desc(orders.createdAt));
   }
 
   async getOrderById(id: string): Promise<Order | undefined> {

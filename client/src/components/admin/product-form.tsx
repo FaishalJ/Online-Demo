@@ -234,7 +234,8 @@ export default function ProductForm({ product, onSuccess }: ProductFormProps) {
                 <FormLabel data-testid="label-image-url">Image URL</FormLabel>
                 <FormControl>
                   <Input 
-                    {...field} 
+                    {...field}
+                    value={field.value || ""}
                     placeholder="https://example.com/image.jpg"
                     type="url"
                     data-testid="input-image-url"
@@ -255,7 +256,8 @@ export default function ProductForm({ product, onSuccess }: ProductFormProps) {
               <FormLabel data-testid="label-description">Description</FormLabel>
               <FormControl>
                 <Textarea 
-                  {...field} 
+                  {...field}
+                  value={field.value || ""}
                   placeholder="Enter product description"
                   rows={4}
                   data-testid="textarea-description"
@@ -307,7 +309,7 @@ export default function ProductForm({ product, onSuccess }: ProductFormProps) {
               </div>
               <FormControl>
                 <Switch
-                  checked={field.value}
+                  checked={field.value ?? true}
                   onCheckedChange={field.onChange}
                   data-testid="switch-active"
                 />
@@ -326,7 +328,7 @@ export default function ProductForm({ product, onSuccess }: ProductFormProps) {
               <div className="flex items-center space-x-4">
                 <div className="w-20 h-20 bg-gray-100 rounded-lg overflow-hidden flex-shrink-0">
                   <img
-                    src={form.watch("imageUrl")}
+                    src={form.watch("imageUrl") ?? ""}
                     alt="Preview"
                     className="w-full h-full object-cover"
                     onError={(e) => {

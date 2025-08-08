@@ -156,7 +156,7 @@ export default function Navbar() {
                   <Button variant="ghost" className="flex items-center space-x-2" data-testid="button-user-menu">
                     <Avatar className="h-8 w-8">
                       <AvatarImage 
-                        src={user.profileImageUrl} 
+                        src={user.profileImageUrl ?? undefined} 
                         alt={getUserDisplayName()}
                         data-testid="img-user-avatar"
                       />

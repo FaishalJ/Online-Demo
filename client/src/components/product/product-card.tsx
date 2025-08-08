@@ -67,7 +67,7 @@ export default function ProductCard({ product }: ProductCardProps) {
       return;
     }
     
-    if (product.stockQuantity === 0) {
+    if ((product.stockQuantity ?? 0) === 0) {
       toast({
         title: "Out of stock",
         description: "This item is currently out of stock.",
@@ -79,9 +79,10 @@ export default function ProductCard({ product }: ProductCardProps) {
     addToCartMutation.mutate();
   };
 
-  const stockStatus = product.stockQuantity > 0 ? "In Stock" : "Out of Stock";
-  const stockColor = product.stockQuantity > 0 ? "text-success" : "text-destructive";
-  const stockBadgeVariant = product.stockQuantity > 0 ? "default" : "destructive";
+  const stockQuantity = product.stockQuantity ?? 0;
+  const stockStatus = stockQuantity > 0 ? "In Stock" : "Out of Stock";
+  const stockColor = stockQuantity > 0 ? "text-success" : "text-destructive";
+  const stockBadgeVariant = stockQuantity > 0 ? "default" : "destructive";
 
   return (
     <Card 
@@ -103,7 +104,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             <div className="absolute top-3 right-3">
               <Badge 
                 variant={stockBadgeVariant}
-                className={`${stockColor} ${product.stockQuantity > 0 ? 'bg-success/10 hover:bg-success/20 border-success' : ''}`}
+                className={`${stockColor} ${stockQuantity > 0 ? 'bg-success/10 hover:bg-success/20 border-success' : ''}`}
                 data-testid={`badge-stock-${product.id}`}
               >
                 {stockStatus}
@@ -118,7 +119,7 @@ export default function ProductCard({ product }: ProductCardProps) {
                 {product.categoryId}
               </span>
               <span className={`text-sm font-semibold ${stockColor}`} data-testid={`text-stock-status-${product.id}`}>
-                {product.stockQuantity > 0 ? `${product.stockQuantity} Available` : stockStatus}
+                {stockQuantity > 0 ? `${stockQuantity} Available` : stockStatus}
               </span>
             </div>
             
@@ -131,7 +132,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             </p>
             
             {/* Specifications Preview */}
-            {product.specifications && typeof product.specifications === 'object' && (
+            {product.specifications && (
               <div className="mb-4">
                 <p className="text-xs text-gray-500" data-testid={`text-sku-${product.id}`}>
                   SKU: {product.sku}
@@ -145,7 +146,7 @@ export default function ProductCard({ product }: ProductCardProps) {
               </span>
               <Button 
                 onClick={handleAddToCart}
-                disabled={product.stockQuantity === 0 || addToCartMutation.isPending}
+                disabled={stockQuantity === 0 || addToCartMutation.isPending}
                 size="sm"
                 className="font-medium transition-colors"
                 data-testid={`button-add-to-cart-${product.id}`}

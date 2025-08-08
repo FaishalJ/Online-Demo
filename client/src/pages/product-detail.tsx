@@ -63,7 +63,7 @@ export default function ProductDetail() {
   });
 
   const incrementQuantity = () => {
-    if (product && quantity < product.stockQuantity) {
+    if (product && quantity < (product.stockQuantity ?? 0)) {
       setQuantity(prev => prev + 1);
     }
   };
@@ -132,8 +132,9 @@ export default function ProductDetail() {
     );
   }
 
-  const stockStatus = product.stockQuantity > 0 ? "In Stock" : "Out of Stock";
-  const stockColor = product.stockQuantity > 0 ? "text-success" : "text-destructive";
+  const stockQuantity = product.stockQuantity ?? 0;
+  const stockStatus = stockQuantity > 0 ? "In Stock" : "Out of Stock";
+  const stockColor = stockQuantity > 0 ? "text-success" : "text-destructive";
 
   return (
     <div className="min-h-screen bg-white">
@@ -202,11 +203,11 @@ export default function ProductDetail() {
                   ${parseFloat(product.price).toFixed(2)}
                 </span>
                 <Badge 
-                  variant={product.stockQuantity > 0 ? "default" : "destructive"}
+                  variant={stockQuantity > 0 ? "default" : "destructive"}
                   className={`${stockColor} bg-success/10 hover:bg-success/20`}
                   data-testid="badge-stock-status"
                 >
-                  {stockStatus} - {product.stockQuantity} Available
+                  {stockStatus} - {stockQuantity} Available
                 </Badge>
               </div>
               <p className="text-gray-600" data-testid="text-description">
@@ -227,7 +228,7 @@ export default function ProductDetail() {
                   </div>
                   <div className="flex justify-between py-2 border-b border-gray-100">
                     <span className="text-gray-600">Stock Quantity</span>
-                    <span className="font-medium" data-testid="text-stock-quantity">{product.stockQuantity} units</span>
+                    <span className="font-medium" data-testid="text-stock-quantity">{stockQuantity} units</span>
                   </div>
                 </div>
               </div>
@@ -253,7 +254,7 @@ export default function ProductDetail() {
                   variant="ghost"
                   size="sm"
                   onClick={incrementQuantity}
-                  disabled={quantity >= product.stockQuantity}
+                  disabled={quantity >= stockQuantity}
                   className="px-3 py-2"
                   data-testid="button-increase-quantity"
                 >
@@ -262,7 +263,7 @@ export default function ProductDetail() {
               </div>
               <Button 
                 onClick={handleAddToCart}
-                disabled={product.stockQuantity === 0 || addToCartMutation.isPending}
+                disabled={stockQuantity === 0 || addToCartMutation.isPending}
                 className="flex-1"
                 data-testid="button-add-to-cart"
               >

@@ -54,7 +54,7 @@ export default function Products() {
   };
 
   const filteredProducts = products?.filter(product => {
-    if (filters.inStock && product.stockQuantity === 0) return false;
+    if (filters.inStock && (product.stockQuantity ?? 0) === 0) return false;
     if (filters.minPrice && parseFloat(product.price) < parseFloat(filters.minPrice)) return false;
     if (filters.maxPrice && parseFloat(product.price) > parseFloat(filters.maxPrice)) return false;
     return true;
@@ -67,7 +67,7 @@ export default function Products() {
       case 'price-high':
         return parseFloat(b.price) - parseFloat(a.price);
       case 'newest':
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        return (b.createdAt ? new Date(b.createdAt).getTime() : 0) - (a.createdAt ? new Date(a.createdAt).getTime() : 0);
       default:
         return 0;
     }

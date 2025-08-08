@@ -270,7 +270,7 @@ export default function Cart() {
                               ${parseFloat(item.product.price).toFixed(2)}
                             </span>
                             <span className="text-sm text-gray-500">
-                              {item.product.stockQuantity > 0 ? 'In Stock' : 'Out of Stock'}
+                              {(item.product.stockQuantity ?? 0) > 0 ? 'In Stock' : 'Out of Stock'}
                             </span>
                           </div>
                         </div>
@@ -293,7 +293,7 @@ export default function Cart() {
                               variant="ghost"
                               size="sm"
                               onClick={() => handleQuantityChange(item.productId, item.quantity + 1)}
-                              disabled={item.quantity >= item.product.stockQuantity || updateQuantityMutation.isPending}
+                              disabled={item.quantity >= (item.product.stockQuantity ?? 0) || updateQuantityMutation.isPending}
                               className="px-2 py-1"
                               data-testid={`button-increase-${item.product.id}`}
                             >
