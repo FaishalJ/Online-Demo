@@ -5,6 +5,12 @@ import {
   orders,
   orderItems,
   cartItems,
+  productReviews,
+  reviewHelpfulVotes,
+  userSearchHistory,
+  productViews,
+  chatConversations,
+  chatMessages,
   type User,
   type UpsertUser,
   type Category,
@@ -15,6 +21,18 @@ import {
   type InsertOrder,
   type CartItem,
   type InsertCartItem,
+  type ProductReview,
+  type InsertProductReview,
+  type ReviewHelpfulVote,
+  type InsertReviewHelpfulVote,
+  type UserSearchHistory,
+  type InsertUserSearchHistory,
+  type ProductView,
+  type InsertProductView,
+  type ChatConversation,
+  type InsertChatConversation,
+  type ChatMessage,
+  type InsertChatMessage,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, like, ilike } from "drizzle-orm";
@@ -54,6 +72,27 @@ export interface IStorage {
   getOrderById(id: string): Promise<Order | undefined>;
   createOrder(order: InsertOrder, items: { productId: string; quantity: number; price: string }[]): Promise<Order>;
   updateOrderStatus(id: string, status: string): Promise<Order>;
+  
+  // Review operations
+  getProductReviews(productId: string): Promise<(ProductReview & { user?: User })[]>;
+  getReviewStats(productId: string): Promise<{ averageRating: number; totalReviews: number; ratingDistribution: { [key: number]: number } }>;
+  createReview(review: InsertProductReview): Promise<ProductReview>;
+  toggleReviewHelpful(reviewId: string, userId: string): Promise<boolean>;
+  
+  // Search and analytics operations
+  recordSearch(searchData: InsertUserSearchHistory): Promise<void>;
+  recordProductView(viewData: InsertProductView): Promise<void>;
+  getUserSearchHistory(userId: string): Promise<UserSearchHistory[]>;
+  getProductViews(productId?: string): Promise<ProductView[]>;
+  
+  // Chat operations
+  createChatConversation(conversation: InsertChatConversation): Promise<ChatConversation>;
+  getChatConversation(conversationId: string): Promise<(ChatConversation & { messages: ChatMessage[] }) | undefined>;
+  addChatMessage(message: InsertChatMessage): Promise<ChatMessage>;
+  getUserConversations(userId: string): Promise<ChatConversation[]>;
+  
+  // Brand operations
+  getAvailableBrands(): Promise<string[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -279,6 +318,171 @@ export class DatabaseStorage implements IStorage {
       .where(eq(orders.id, id))
       .returning();
     return updatedOrder;
+  }
+
+  // Review operations
+  async getProductReviews(productId: string): Promise<(ProductReview & { user?: User })[]> {
+    const reviewsWithUsers = await db.select({
+      review: productReviews,
+      user: {
+        id: users.id,
+        firstName: users.firstName,
+        lastName: users.lastName,
+      },
+    })
+      .from(productReviews)
+      .leftJoin(users, eq(productReviews.userId, users.id))
+      .where(eq(productReviews.productId, productId))
+      .orderBy(desc(productReviews.createdAt));
+
+    return reviewsWithUsers.map(row => ({
+      ...row.review,
+      user: row.user || undefined,
+    }));
+  }
+
+  async getReviewStats(productId: string): Promise<{ averageRating: number; totalReviews: number; ratingDistribution: { [key: number]: number } }> {
+    const reviews = await db.select()
+      .from(productReviews)
+      .where(eq(productReviews.productId, productId));
+
+    const totalReviews = reviews.length;
+    if (totalReviews === 0) {
+      return {
+        averageRating: 0,
+        totalReviews: 0,
+        ratingDistribution: {},
+      };
+    }
+
+    const averageRating = reviews.reduce((sum, review) => sum + review.rating, 0) / totalReviews;
+    
+    const ratingDistribution: { [key: number]: number } = {};
+    for (let i = 1; i <= 5; i++) {
+      ratingDistribution[i] = reviews.filter(r => r.rating === i).length;
+    }
+
+    return {
+      averageRating,
+      totalReviews,
+      ratingDistribution,
+    };
+  }
+
+  async createReview(review: InsertProductReview): Promise<ProductReview> {
+    const [newReview] = await db.insert(productReviews).values(review).returning();
+    return newReview;
+  }
+
+  async toggleReviewHelpful(reviewId: string, userId: string): Promise<boolean> {
+    // Check if user already voted
+    const existingVote = await db.select()
+      .from(reviewHelpfulVotes)
+      .where(and(
+        eq(reviewHelpfulVotes.reviewId, reviewId),
+        eq(reviewHelpfulVotes.userId, userId)
+      ));
+
+    if (existingVote.length > 0) {
+      // Remove vote
+      await db.delete(reviewHelpfulVotes)
+        .where(and(
+          eq(reviewHelpfulVotes.reviewId, reviewId),
+          eq(reviewHelpfulVotes.userId, userId)
+        ));
+      
+      // Decrease helpful count
+      await db.update(productReviews)
+        .set({ helpfulCount: sql`${productReviews.helpfulCount} - 1` })
+        .where(eq(productReviews.id, reviewId));
+      
+      return false;
+    } else {
+      // Add vote
+      await db.insert(reviewHelpfulVotes).values({
+        reviewId,
+        userId,
+      });
+      
+      // Increase helpful count
+      await db.update(productReviews)
+        .set({ helpfulCount: sql`${productReviews.helpfulCount} + 1` })
+        .where(eq(productReviews.id, reviewId));
+      
+      return true;
+    }
+  }
+
+  // Search and analytics operations
+  async recordSearch(searchData: InsertUserSearchHistory): Promise<void> {
+    await db.insert(userSearchHistory).values(searchData);
+  }
+
+  async recordProductView(viewData: InsertProductView): Promise<void> {
+    await db.insert(productViews).values(viewData);
+  }
+
+  async getUserSearchHistory(userId: string): Promise<UserSearchHistory[]> {
+    return await db.select()
+      .from(userSearchHistory)
+      .where(eq(userSearchHistory.userId, userId))
+      .orderBy(desc(userSearchHistory.createdAt))
+      .limit(100);
+  }
+
+  async getProductViews(productId?: string): Promise<ProductView[]> {
+    let query = db.select().from(productViews);
+    
+    if (productId) {
+      query = query.where(eq(productViews.productId, productId));
+    }
+    
+    return await query.orderBy(desc(productViews.createdAt));
+  }
+
+  // Chat operations
+  async createChatConversation(conversation: InsertChatConversation): Promise<ChatConversation> {
+    const [newConversation] = await db.insert(chatConversations).values(conversation).returning();
+    return newConversation;
+  }
+
+  async getChatConversation(conversationId: string): Promise<(ChatConversation & { messages: ChatMessage[] }) | undefined> {
+    const [conversation] = await db.select()
+      .from(chatConversations)
+      .where(eq(chatConversations.id, conversationId));
+
+    if (!conversation) return undefined;
+
+    const messages = await db.select()
+      .from(chatMessages)
+      .where(eq(chatMessages.conversationId, conversationId))
+      .orderBy(chatMessages.createdAt);
+
+    return {
+      ...conversation,
+      messages,
+    };
+  }
+
+  async addChatMessage(message: InsertChatMessage): Promise<ChatMessage> {
+    const [newMessage] = await db.insert(chatMessages).values(message).returning();
+    return newMessage;
+  }
+
+  async getUserConversations(userId: string): Promise<ChatConversation[]> {
+    return await db.select()
+      .from(chatConversations)
+      .where(eq(chatConversations.userId, userId))
+      .orderBy(desc(chatConversations.updatedAt));
+  }
+
+  // Brand operations
+  async getAvailableBrands(): Promise<string[]> {
+    const result = await db.selectDistinct({ brand: products.brand })
+      .from(products)
+      .where(and(eq(products.isActive, true), sql`${products.brand} IS NOT NULL`));
+    
+    return result.map(r => r.brand).filter(Boolean);
   }
 }
 

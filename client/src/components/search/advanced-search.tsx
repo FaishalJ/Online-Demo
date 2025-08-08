@@ -1,396 +1,455 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Slider } from "@/components/ui/slider";
+import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Search, Filter, X, Zap, Thermometer, Wind, Wrench } from "lucide-react";
+import { Search, Filter, X, Sparkles, TrendingUp, Zap, Star } from "lucide-react";
+import type { Product, Category } from "@/types";
 
 interface AdvancedSearchProps {
-  onSearch: (searchParams: any) => void;
-  categories: any[];
-  brands: string[];
+  onSearch: (results: Product[]) => void;
+  onFiltersChange?: (filters: SearchFilters) => void;
+  initialQuery?: string;
 }
 
-export function AdvancedSearch({ onSearch, categories, brands }: AdvancedSearchProps) {
-  const [searchParams, setSearchParams] = useState({
-    keywords: '',
-    category: '',
-    brand: '',
-    priceMin: 0,
-    priceMax: 10000,
-    efficiency: '',
-    capacity: '',
-    voltage: '',
-    features: [] as string[],
-    applications: [] as string[],
+interface SearchFilters {
+  query: string;
+  categoryId: string;
+  brandFilter: string[];
+  priceRange: [number, number];
+  rating: number;
+  inStock: boolean;
+  features: string[];
+  sortBy: string;
+}
+
+interface AISearchSuggestion {
+  query: string;
+  category?: string;
+  confidence: number;
+}
+
+const HVAC_FEATURES = [
+  'Energy Star Certified',
+  'Smart Controls',
+  'Variable Speed',
+  'High SEER Rating',
+  'Multi-Zone',
+  'Heat Pump',
+  'Programmable',
+  'Wi-Fi Enabled',
+  'Quiet Operation',
+  'Compact Design',
+];
+
+const SORT_OPTIONS = [
+  { value: 'relevance', label: 'Most Relevant' },
+  { value: 'price-low', label: 'Price: Low to High' },
+  { value: 'price-high', label: 'Price: High to Low' },
+  { value: 'rating', label: 'Highest Rated' },
+  { value: 'newest', label: 'Newest First' },
+  { value: 'popular', label: 'Most Popular' },
+];
+
+export default function AdvancedSearch({ onSearch, onFiltersChange, initialQuery = '' }: AdvancedSearchProps) {
+  const [filters, setFilters] = useState<SearchFilters>({
+    query: initialQuery,
+    categoryId: '',
+    brandFilter: [],
+    priceRange: [0, 10000],
+    rating: 0,
     inStock: false,
-    newProducts: false,
-    onSale: false
+    features: [],
+    sortBy: 'relevance',
   });
 
-  const [isOpen, setIsOpen] = useState(false);
+  const [aiSuggestions, setAiSuggestions] = useState<AISearchSuggestion[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [activeFilters, setActiveFilters] = useState<string[]>([]);
 
-  const handleSearch = () => {
-    onSearch(searchParams);
-    setIsOpen(false);
+  // Fetch categories
+  const { data: categories = [] } = useQuery<Category[]>({
+    queryKey: ["/api/categories"],
+  });
+
+  // Fetch available brands
+  const { data: brands = [] } = useQuery<string[]>({
+    queryKey: ["/api/products/brands"],
+    queryFn: async () => {
+      const response = await apiRequest('GET', '/api/products/brands');
+      return response;
+    },
+  });
+
+  // Get AI search suggestions
+  useEffect(() => {
+    if (filters.query.length > 2) {
+      const timeoutId = setTimeout(async () => {
+        try {
+          const response = await apiRequest('GET', `/api/ai/search-suggestions?q=${encodeURIComponent(filters.query)}`);
+          setAiSuggestions(response.suggestions || []);
+        } catch (error) {
+          console.error('Failed to fetch AI suggestions:', error);
+        }
+      }, 500);
+
+      return () => clearTimeout(timeoutId);
+    } else {
+      setAiSuggestions([]);
+    }
+  }, [filters.query]);
+
+  // Update active filters display
+  useEffect(() => {
+    const active = [];
+    if (filters.categoryId) active.push('Category');
+    if (filters.brandFilter.length > 0) active.push('Brand');
+    if (filters.priceRange[0] > 0 || filters.priceRange[1] < 10000) active.push('Price Range');
+    if (filters.rating > 0) active.push('Rating');
+    if (filters.inStock) active.push('In Stock');
+    if (filters.features.length > 0) active.push('Features');
+    setActiveFilters(active);
+    
+    if (onFiltersChange) {
+      onFiltersChange(filters);
+    }
+  }, [filters, onFiltersChange]);
+
+  const handleSearch = async () => {
+    setIsSearching(true);
+    try {
+      const params = new URLSearchParams();
+      if (filters.query) params.append('q', filters.query);
+      if (filters.categoryId) params.append('categoryId', filters.categoryId);
+      if (filters.brandFilter.length > 0) params.append('brands', filters.brandFilter.join(','));
+      params.append('minPrice', filters.priceRange[0].toString());
+      params.append('maxPrice', filters.priceRange[1].toString());
+      if (filters.rating > 0) params.append('minRating', filters.rating.toString());
+      if (filters.inStock) params.append('inStock', 'true');
+      if (filters.features.length > 0) params.append('features', filters.features.join(','));
+      params.append('sortBy', filters.sortBy);
+
+      const response = await apiRequest('GET', `/api/products/search?${params}`);
+      onSearch(response.products || []);
+    } catch (error) {
+      console.error('Search failed:', error);
+      onSearch([]);
+    } finally {
+      setIsSearching(false);
+    }
   };
 
-  const resetFilters = () => {
-    setSearchParams({
-      keywords: '',
-      category: '',
-      brand: '',
-      priceMin: 0,
-      priceMax: 10000,
-      efficiency: '',
-      capacity: '',
-      voltage: '',
-      features: [],
-      applications: [],
+  const handleFilterChange = (key: keyof SearchFilters, value: any) => {
+    setFilters(prev => ({ ...prev, [key]: value }));
+  };
+
+  const clearAllFilters = () => {
+    setFilters({
+      query: '',
+      categoryId: '',
+      brandFilter: [],
+      priceRange: [0, 10000],
+      rating: 0,
       inStock: false,
-      newProducts: false,
-      onSale: false
+      features: [],
+      sortBy: 'relevance',
     });
   };
 
-  const updateParam = (key: string, value: any) => {
-    setSearchParams(prev => ({ ...prev, [key]: value }));
+  const applySuggestion = (suggestion: AISearchSuggestion) => {
+    setFilters(prev => ({
+      ...prev,
+      query: suggestion.query,
+      categoryId: suggestion.category || prev.categoryId,
+    }));
+    setAiSuggestions([]);
   };
 
-  const toggleArrayParam = (key: 'features' | 'applications', value: string) => {
-    setSearchParams(prev => ({
+  const toggleFeature = (feature: string) => {
+    setFilters(prev => ({
       ...prev,
-      [key]: prev[key].includes(value) 
-        ? prev[key].filter(item => item !== value)
-        : [...prev[key], value]
+      features: prev.features.includes(feature)
+        ? prev.features.filter(f => f !== feature)
+        : [...prev.features, feature]
     }));
   };
 
-  const getActiveFiltersCount = () => {
-    let count = 0;
-    if (searchParams.keywords) count++;
-    if (searchParams.category) count++;
-    if (searchParams.brand) count++;
-    if (searchParams.priceMin > 0 || searchParams.priceMax < 10000) count++;
-    if (searchParams.efficiency) count++;
-    if (searchParams.capacity) count++;
-    if (searchParams.voltage) count++;
-    if (searchParams.features.length > 0) count++;
-    if (searchParams.applications.length > 0) count++;
-    if (searchParams.inStock || searchParams.newProducts || searchParams.onSale) count++;
-    return count;
+  const toggleBrand = (brand: string) => {
+    setFilters(prev => ({
+      ...prev,
+      brandFilter: prev.brandFilter.includes(brand)
+        ? prev.brandFilter.filter(b => b !== brand)
+        : [...prev.brandFilter, brand]
+    }));
   };
 
-  const hvacFeatures = [
-    'Variable Speed', 'Energy Star', 'Smart Controls', 'Quiet Operation',
-    'Multi-Zone', 'Heat Pump', 'Inverter Technology', 'Wi-Fi Enabled'
-  ];
-
-  const hvacApplications = [
-    'Residential', 'Commercial', 'Industrial', 'Retail',
-    'Healthcare', 'Education', 'Hospitality', 'Data Centers'
-  ];
-
-  const capacityOptions = [
-    '1-2 Tons', '2-3 Tons', '3-4 Tons', '4-5 Tons', '5+ Tons',
-    '10-20 kW', '20-50 kW', '50-100 kW', '100+ kW'
-  ];
-
-  const voltageOptions = [
-    '110V', '220V', '240V', '480V', '208V'
-  ];
-
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline" className="relative" data-testid="button-advanced-search">
-          <Filter className="mr-2 h-4 w-4" />
+    <Card className="w-full" data-testid="advanced-search">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Search className="h-5 w-5" />
           Advanced Search
-          {getActiveFiltersCount() > 0 && (
-            <Badge 
-              variant="destructive" 
-              className="absolute -top-2 -right-2 h-5 w-5 p-0 flex items-center justify-center text-xs"
-            >
-              {getActiveFiltersCount()}
+          {activeFilters.length > 0 && (
+            <Badge variant="secondary" className="ml-2">
+              {activeFilters.length} filter{activeFilters.length !== 1 ? 's' : ''} active
             </Badge>
           )}
-        </Button>
-      </DialogTrigger>
-
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Search className="h-5 w-5" />
-            Advanced HVAC Product Search
-          </DialogTitle>
-        </DialogHeader>
-
-        <div className="space-y-6">
-          {/* Keywords & Basic Filters */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Basic Search</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <Label htmlFor="keywords">Keywords</Label>
-                  <Input
-                    id="keywords"
-                    placeholder="e.g., heat pump, air conditioner"
-                    value={searchParams.keywords}
-                    onChange={(e) => updateParam('keywords', e.target.value)}
-                    data-testid="input-keywords"
-                  />
-                </div>
-                <div>
-                  <Label>Category</Label>
-                  <Select value={searchParams.category} onValueChange={(value) => updateParam('category', value)}>
-                    <SelectTrigger data-testid="select-category">
-                      <SelectValue placeholder="All Categories" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="">All Categories</SelectItem>
-                      {categories.map(cat => (
-                        <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label>Brand</Label>
-                  <Select value={searchParams.brand} onValueChange={(value) => updateParam('brand', value)}>
-                    <SelectTrigger data-testid="select-brand">
-                      <SelectValue placeholder="All Brands" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="">All Brands</SelectItem>
-                      {brands.map(brand => (
-                        <SelectItem key={brand} value={brand}>{brand}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        {/* Search Query */}
+        <div className="space-y-2">
+          <Label htmlFor="search-query">Search Products</Label>
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+            <Input
+              id="search-query"
+              value={filters.query}
+              onChange={(e) => handleFilterChange('query', e.target.value)}
+              placeholder="Enter product name, model, or keywords..."
+              className="pl-10"
+              data-testid="input-search-query"
+            />
+            {filters.query && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="absolute right-2 top-1/2 transform -translate-y-1/2 h-6 w-6 p-0"
+                onClick={() => handleFilterChange('query', '')}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
+          
+          {/* AI Suggestions */}
+          {aiSuggestions.length > 0 && (
+            <div className="border rounded-lg p-3 bg-blue-50">
+              <div className="flex items-center gap-2 mb-2">
+                <Sparkles className="h-4 w-4 text-blue-600" />
+                <span className="text-sm font-medium text-blue-800">AI Suggestions</span>
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Price Range */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Thermometer className="h-4 w-4" />
-                Price Range
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="px-2">
-                <Slider
-                  value={[searchParams.priceMin, searchParams.priceMax]}
-                  onValueChange={([min, max]) => {
-                    updateParam('priceMin', min);
-                    updateParam('priceMax', max);
-                  }}
-                  max={10000}
-                  min={0}
-                  step={100}
-                  className="w-full"
-                  data-testid="slider-price"
-                />
-              </div>
-              <div className="flex justify-between text-sm text-gray-600">
-                <span>${searchParams.priceMin.toLocaleString()}</span>
-                <span>${searchParams.priceMax.toLocaleString()}</span>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Technical Specifications */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Zap className="h-4 w-4" />
-                Technical Specifications
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <Label>Efficiency Rating</Label>
-                  <Select value={searchParams.efficiency} onValueChange={(value) => updateParam('efficiency', value)}>
-                    <SelectTrigger data-testid="select-efficiency">
-                      <SelectValue placeholder="Any efficiency" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="">Any efficiency</SelectItem>
-                      <SelectItem value="14">14+ SEER</SelectItem>
-                      <SelectItem value="16">16+ SEER</SelectItem>
-                      <SelectItem value="18">18+ SEER</SelectItem>
-                      <SelectItem value="20">20+ SEER</SelectItem>
-                      <SelectItem value="90">90%+ AFUE</SelectItem>
-                      <SelectItem value="95">95%+ AFUE</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label>Capacity</Label>
-                  <Select value={searchParams.capacity} onValueChange={(value) => updateParam('capacity', value)}>
-                    <SelectTrigger data-testid="select-capacity">
-                      <SelectValue placeholder="Any capacity" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="">Any capacity</SelectItem>
-                      {capacityOptions.map(capacity => (
-                        <SelectItem key={capacity} value={capacity}>{capacity}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label>Voltage</Label>
-                  <Select value={searchParams.voltage} onValueChange={(value) => updateParam('voltage', value)}>
-                    <SelectTrigger data-testid="select-voltage">
-                      <SelectValue placeholder="Any voltage" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="">Any voltage</SelectItem>
-                      {voltageOptions.map(voltage => (
-                        <SelectItem key={voltage} value={voltage}>{voltage}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Features */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Wind className="h-4 w-4" />
-                Features
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {hvacFeatures.map(feature => (
-                  <div key={feature} className="flex items-center space-x-2">
-                    <Checkbox
-                      id={`feature-${feature}`}
-                      checked={searchParams.features.includes(feature)}
-                      onCheckedChange={() => toggleArrayParam('features', feature)}
-                      data-testid={`checkbox-feature-${feature.toLowerCase().replace(/\s+/g, '-')}`}
-                    />
-                    <Label htmlFor={`feature-${feature}`} className="text-sm">
-                      {feature}
-                    </Label>
-                  </div>
+              <div className="space-y-1">
+                {aiSuggestions.map((suggestion, index) => (
+                  <Button
+                    key={index}
+                    variant="ghost"
+                    size="sm"
+                    className="h-auto p-2 justify-start text-left w-full"
+                    onClick={() => applySuggestion(suggestion)}
+                    data-testid={`button-ai-suggestion-${index}`}
+                  >
+                    <div className="flex items-center justify-between w-full">
+                      <span className="text-sm">{suggestion.query}</span>
+                      <div className="flex items-center gap-1">
+                        <TrendingUp className="h-3 w-3 text-green-500" />
+                        <span className="text-xs text-gray-500">
+                          {Math.round(suggestion.confidence * 100)}%
+                        </span>
+                      </div>
+                    </div>
+                  </Button>
                 ))}
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Applications */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Wrench className="h-4 w-4" />
-                Applications
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {hvacApplications.map(application => (
-                  <div key={application} className="flex items-center space-x-2">
-                    <Checkbox
-                      id={`app-${application}`}
-                      checked={searchParams.applications.includes(application)}
-                      onCheckedChange={() => toggleArrayParam('applications', application)}
-                      data-testid={`checkbox-application-${application.toLowerCase()}`}
-                    />
-                    <Label htmlFor={`app-${application}`} className="text-sm">
-                      {application}
-                    </Label>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Additional Filters */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Additional Filters</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex flex-wrap gap-4">
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="in-stock"
-                    checked={searchParams.inStock}
-                    onCheckedChange={(checked) => updateParam('inStock', checked)}
-                    data-testid="checkbox-in-stock"
-                  />
-                  <Label htmlFor="in-stock">In Stock Only</Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="new-products"
-                    checked={searchParams.newProducts}
-                    onCheckedChange={(checked) => updateParam('newProducts', checked)}
-                    data-testid="checkbox-new-products"
-                  />
-                  <Label htmlFor="new-products">New Products</Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="on-sale"
-                    checked={searchParams.onSale}
-                    onCheckedChange={(checked) => updateParam('onSale', checked)}
-                    data-testid="checkbox-on-sale"
-                  />
-                  <Label htmlFor="on-sale">On Sale</Label>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Separator />
-
-          {/* Action Buttons */}
-          <div className="flex justify-between">
-            <Button 
-              variant="outline" 
-              onClick={resetFilters}
-              data-testid="button-reset-filters"
-            >
-              Reset All Filters
-            </Button>
-            <div className="flex gap-2">
-              <Button 
-                variant="ghost" 
-                onClick={() => setIsOpen(false)}
-                data-testid="button-cancel"
-              >
-                Cancel
-              </Button>
-              <Button 
-                onClick={handleSearch}
-                data-testid="button-apply-search"
-              >
-                Apply Search ({getActiveFiltersCount()} filters)
-              </Button>
             </div>
+          )}
+        </div>
+
+        <Separator />
+
+        {/* Filters Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Category Filter */}
+          <div className="space-y-2">
+            <Label>Category</Label>
+            <Select value={filters.categoryId} onValueChange={(value) => handleFilterChange('categoryId', value)}>
+              <SelectTrigger data-testid="select-category">
+                <SelectValue placeholder="All Categories" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">All Categories</SelectItem>
+                {categories.map(category => (
+                  <SelectItem key={category.id} value={category.id}>
+                    {category.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Sort By */}
+          <div className="space-y-2">
+            <Label>Sort By</Label>
+            <Select value={filters.sortBy} onValueChange={(value) => handleFilterChange('sortBy', value)}>
+              <SelectTrigger data-testid="select-sort">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SORT_OPTIONS.map(option => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
-      </DialogContent>
-    </Dialog>
+
+        {/* Price Range */}
+        <div className="space-y-3">
+          <Label>Price Range: ${filters.priceRange[0]} - ${filters.priceRange[1]}</Label>
+          <Slider
+            value={filters.priceRange}
+            onValueChange={(value) => handleFilterChange('priceRange', value)}
+            max={10000}
+            min={0}
+            step={50}
+            className="w-full"
+            data-testid="slider-price-range"
+          />
+          <div className="flex justify-between text-sm text-gray-500">
+            <span>$0</span>
+            <span>$10,000+</span>
+          </div>
+        </div>
+
+        {/* Minimum Rating */}
+        <div className="space-y-3">
+          <Label>Minimum Rating</Label>
+          <div className="flex items-center gap-2">
+            {[0, 1, 2, 3, 4, 5].map(rating => (
+              <Button
+                key={rating}
+                variant={filters.rating === rating ? "default" : "outline"}
+                size="sm"
+                onClick={() => handleFilterChange('rating', rating)}
+                className="flex items-center gap-1"
+                data-testid={`button-rating-${rating}`}
+              >
+                {rating === 0 ? 'Any' : (
+                  <>
+                    {rating}
+                    <Star className="h-3 w-3" />
+                  </>
+                )}
+              </Button>
+            ))}
+          </div>
+        </div>
+
+        {/* Brands */}
+        {brands.length > 0 && (
+          <div className="space-y-3">
+            <Label>Brands</Label>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-2 max-h-32 overflow-y-auto">
+              {brands.map(brand => (
+                <div key={brand} className="flex items-center space-x-2">
+                  <Checkbox
+                    id={`brand-${brand}`}
+                    checked={filters.brandFilter.includes(brand)}
+                    onCheckedChange={() => toggleBrand(brand)}
+                    data-testid={`checkbox-brand-${brand.replace(/\s+/g, '-').toLowerCase()}`}
+                  />
+                  <Label htmlFor={`brand-${brand}`} className="text-sm cursor-pointer">
+                    {brand}
+                  </Label>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Features */}
+        <div className="space-y-3">
+          <Label>Features</Label>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-2 max-h-32 overflow-y-auto">
+            {HVAC_FEATURES.map(feature => (
+              <div key={feature} className="flex items-center space-x-2">
+                <Checkbox
+                  id={`feature-${feature}`}
+                  checked={filters.features.includes(feature)}
+                  onCheckedChange={() => toggleFeature(feature)}
+                  data-testid={`checkbox-feature-${feature.replace(/\s+/g, '-').toLowerCase()}`}
+                />
+                <Label htmlFor={`feature-${feature}`} className="text-sm cursor-pointer">
+                  {feature}
+                </Label>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Stock Status */}
+        <div className="flex items-center space-x-2">
+          <Checkbox
+            id="in-stock"
+            checked={filters.inStock}
+            onCheckedChange={(checked) => handleFilterChange('inStock', checked)}
+            data-testid="checkbox-in-stock"
+          />
+          <Label htmlFor="in-stock" className="cursor-pointer">
+            In Stock Only
+          </Label>
+        </div>
+
+        <Separator />
+
+        {/* Action Buttons */}
+        <div className="flex gap-3">
+          <Button 
+            onClick={handleSearch}
+            disabled={isSearching}
+            className="flex-1"
+            data-testid="button-search"
+          >
+            {isSearching ? (
+              <>
+                <Filter className="h-4 w-4 mr-2 animate-pulse" />
+                Searching...
+              </>
+            ) : (
+              <>
+                <Search className="h-4 w-4 mr-2" />
+                Search Products
+              </>
+            )}
+          </Button>
+          
+          <Button 
+            variant="outline" 
+            onClick={clearAllFilters}
+            disabled={activeFilters.length === 0}
+            data-testid="button-clear-filters"
+          >
+            <X className="h-4 w-4 mr-2" />
+            Clear All
+          </Button>
+        </div>
+
+        {/* Active Filters Summary */}
+        {activeFilters.length > 0 && (
+          <div className="p-3 bg-blue-50 rounded-lg">
+            <div className="flex items-center gap-2 mb-2">
+              <Filter className="h-4 w-4 text-blue-600" />
+              <span className="text-sm font-medium text-blue-800">Active Filters</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {activeFilters.map(filterName => (
+                <Badge key={filterName} variant="secondary" className="text-xs">
+                  {filterName}
+                </Badge>
+              ))}
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }

@@ -3,8 +3,10 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { emailService } from "./email";
-import { insertCategorySchema, insertProductSchema, insertCartItemSchema } from "@shared/schema";
+import { aiService } from "./ai";
+import { insertCategorySchema, insertProductSchema, insertCartItemSchema, insertProductReviewSchema } from "@shared/schema";
 import { z } from "zod";
+import { like, and, gte, lte, desc, eq, sql, inArray } from "drizzle-orm";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -584,6 +586,249 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching admin stats:", error);
       res.status(500).json({ message: "Failed to fetch admin stats" });
+    }
+  });
+
+  // AI and advanced search routes
+  app.get('/api/ai/search-suggestions', async (req, res) => {
+    try {
+      const query = req.query.q as string;
+      if (!query) {
+        return res.status(400).json({ message: "Query parameter required" });
+      }
+      
+      const suggestions = await aiService.getSearchSuggestions(query);
+      res.json({ suggestions });
+    } catch (error) {
+      console.error("Error getting search suggestions:", error);
+      res.status(500).json({ message: "Failed to get suggestions" });
+    }
+  });
+
+  app.post('/api/ai/chat', async (req, res) => {
+    try {
+      const { message, context } = req.body;
+      if (!message) {
+        return res.status(400).json({ message: "Message is required" });
+      }
+      
+      const response = await aiService.getChatResponse(message, context);
+      res.json(response);
+    } catch (error) {
+      console.error("Error processing chat:", error);
+      res.status(500).json({ message: "Failed to process chat" });
+    }
+  });
+
+  app.get('/api/ai/recommendations/:userId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.params.userId;
+      const limit = parseInt(req.query.limit as string) || 10;
+      
+      const recommendations = await aiService.getPersonalizedRecommendations(userId, limit);
+      res.json(recommendations);
+    } catch (error) {
+      console.error("Error getting recommendations:", error);
+      res.status(500).json({ message: "Failed to get recommendations" });
+    }
+  });
+
+  app.post('/api/ai/compare', async (req, res) => {
+    try {
+      const { productIds } = req.body;
+      if (!productIds || !Array.isArray(productIds)) {
+        return res.status(400).json({ message: "Product IDs array required" });
+      }
+      
+      const comparison = await aiService.compareProducts(productIds);
+      res.json({ comparison });
+    } catch (error) {
+      console.error("Error comparing products:", error);
+      res.status(500).json({ message: "Failed to compare products" });
+    }
+  });
+
+  // Advanced search route
+  app.get('/api/products/search', async (req, res) => {
+    try {
+      const {
+        q: query,
+        categoryId,
+        brands,
+        minPrice,
+        maxPrice,
+        minRating,
+        inStock,
+        features,
+        sortBy = 'relevance'
+      } = req.query;
+
+      let conditions: any[] = [eq(storage.products.isActive, true)];
+
+      // Text search
+      if (query) {
+        conditions.push(
+          sql`(${storage.products.name} ILIKE ${`%${query}%`} OR ${storage.products.description} ILIKE ${`%${query}%`})`
+        );
+      }
+
+      // Category filter
+      if (categoryId) {
+        conditions.push(eq(storage.products.categoryId, categoryId as string));
+      }
+
+      // Brand filter
+      if (brands) {
+        const brandList = (brands as string).split(',');
+        conditions.push(inArray(storage.products.brand, brandList));
+      }
+
+      // Price range
+      if (minPrice) {
+        conditions.push(gte(storage.products.price, minPrice as string));
+      }
+      if (maxPrice) {
+        conditions.push(lte(storage.products.price, maxPrice as string));
+      }
+
+      // Stock filter
+      if (inStock === 'true') {
+        conditions.push(sql`${storage.products.stockQuantity} > 0`);
+      }
+
+      // Features filter
+      if (features) {
+        const featureList = (features as string).split(',');
+        for (const feature of featureList) {
+          conditions.push(sql`${storage.products.features} @> ${JSON.stringify([feature])}`);
+        }
+      }
+
+      let orderBy: any = desc(storage.products.createdAt);
+      switch (sortBy) {
+        case 'price-low':
+          orderBy = storage.products.price;
+          break;
+        case 'price-high':
+          orderBy = desc(storage.products.price);
+          break;
+        case 'newest':
+          orderBy = desc(storage.products.createdAt);
+          break;
+        default:
+          orderBy = desc(storage.products.createdAt);
+      }
+
+      const products = await storage.db.select()
+        .from(storage.products)
+        .where(and(...conditions))
+        .orderBy(orderBy)
+        .limit(50);
+
+      res.json({ products });
+    } catch (error) {
+      console.error("Error searching products:", error);
+      res.status(500).json({ message: "Failed to search products" });
+    }
+  });
+
+  // Brand routes
+  app.get('/api/products/brands', async (req, res) => {
+    try {
+      const brands = await storage.getAvailableBrands();
+      res.json(brands);
+    } catch (error) {
+      console.error("Error fetching brands:", error);
+      res.status(500).json({ message: "Failed to fetch brands" });
+    }
+  });
+
+  // Review routes
+  app.get('/api/products/:productId/reviews', async (req, res) => {
+    try {
+      const { productId } = req.params;
+      const reviews = await storage.getProductReviews(productId);
+      res.json(reviews);
+    } catch (error) {
+      console.error("Error fetching reviews:", error);
+      res.status(500).json({ message: "Failed to fetch reviews" });
+    }
+  });
+
+  app.get('/api/products/:productId/reviews/stats', async (req, res) => {
+    try {
+      const { productId } = req.params;
+      const stats = await storage.getReviewStats(productId);
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching review stats:", error);
+      res.status(500).json({ message: "Failed to fetch review stats" });
+    }
+  });
+
+  app.get('/api/products/:productId/reviews/analysis', async (req, res) => {
+    try {
+      const { productId } = req.params;
+      const analysis = await aiService.analyzeProductReviews(productId);
+      res.json({ analysis });
+    } catch (error) {
+      console.error("Error analyzing reviews:", error);
+      res.status(500).json({ message: "Failed to analyze reviews" });
+    }
+  });
+
+  app.post('/api/products/:productId/reviews', isAuthenticated, async (req: any, res) => {
+    try {
+      const { productId } = req.params;
+      const userId = req.user.claims.sub;
+      
+      const reviewData = insertProductReviewSchema.parse({
+        ...req.body,
+        productId,
+        userId,
+      });
+
+      const review = await storage.createReview(reviewData);
+      res.status(201).json(review);
+    } catch (error) {
+      console.error("Error creating review:", error);
+      res.status(500).json({ message: "Failed to create review" });
+    }
+  });
+
+  app.post('/api/reviews/:reviewId/helpful', isAuthenticated, async (req: any, res) => {
+    try {
+      const { reviewId } = req.params;
+      const userId = req.user.claims.sub;
+      
+      const voted = await storage.toggleReviewHelpful(reviewId, userId);
+      res.json({ voted });
+    } catch (error) {
+      console.error("Error voting on review:", error);
+      res.status(500).json({ message: "Failed to vote on review" });
+    }
+  });
+
+  // Analytics routes
+  app.post('/api/analytics/search', async (req, res) => {
+    try {
+      const searchData = req.body;
+      await storage.recordSearch(searchData);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error recording search:", error);
+      res.status(500).json({ message: "Failed to record search" });
+    }
+  });
+
+  app.post('/api/analytics/product-view', async (req, res) => {
+    try {
+      const viewData = req.body;
+      await storage.recordProductView(viewData);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error recording product view:", error);
+      res.status(500).json({ message: "Failed to record product view" });
     }
   });
 
