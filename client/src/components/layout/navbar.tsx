@@ -10,7 +10,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { MobileSearch } from "@/components/layout/mobile-search";
 import type { CartItemWithProduct } from "@/types";
-import { Search, ShoppingCart, Menu, User, Settings, LogOut, Shield } from "lucide-react";
+import { Search, ShoppingCart, Menu, User, Settings, LogOut, Shield, Mail } from "lucide-react";
 
 export default function Navbar() {
   const [location] = useLocation();
@@ -187,6 +187,12 @@ export default function Navbar() {
                     </div>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link href="/email-settings" className="flex items-center space-x-2 cursor-pointer" data-testid="dropdown-email-settings">
+                      <Mail className="h-4 w-4" />
+                      <span>Email Settings</span>
+                    </Link>
+                  </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <a href="#profile" className="flex items-center space-x-2 cursor-pointer" data-testid="dropdown-profile">
                       <Settings className="h-4 w-4" />

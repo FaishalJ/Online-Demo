@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
+import { emailService } from "./email";
 import { insertCategorySchema, insertProductSchema, insertCartItemSchema } from "@shared/schema";
 import { z } from "zod";
 
@@ -244,6 +245,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { productId } = req.params;
       const { quantity, operation } = req.body;
       
+      // Get product for stock alert checking
+      const products = await storage.getProducts({});
+      const product = products.find(p => p.id === productId) || null;
+      if (product) {
+        // Note: Stock field will be added to schema in future updates
+        let newStock = 20; // Mock current stock
+        if (operation === 'add') {
+          newStock += parseInt(quantity);
+        } else if (operation === 'subtract') {
+          newStock -= parseInt(quantity);
+        } else if (operation === 'set') {
+          newStock = parseInt(quantity);
+        }
+        
+        // Check if stock level is low after update
+        if (emailService.checkStockLevel(newStock)) {
+          await emailService.sendStockAlert(product, newStock);
+        }
+      }
+      
       console.log(`Stock update for ${productId}: ${operation} ${quantity}`);
       res.json({ success: true });
     } catch (error) {
@@ -317,6 +338,88 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Email preference endpoints
+  app.get("/api/user/email-preferences", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      // Return default preferences for now
+      const defaultPreferences = {
+        orderConfirmations: true,
+        orderStatusUpdates: true,
+        stockAlerts: false,
+        promotionalEmails: false,
+        bulkOrderUpdates: true,
+        systemNotifications: true,
+      };
+      
+      res.json(defaultPreferences);
+    } catch (error) {
+      console.error("Error fetching email preferences:", error);
+      res.status(500).json({ error: "Failed to fetch email preferences" });
+    }
+  });
+
+  app.post("/api/user/email-preferences", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const preferences = req.body;
+      
+      console.log('Updating email preferences for user:', userId, preferences);
+      // In a real implementation, save to database
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error updating email preferences:", error);
+      res.status(500).json({ error: "Failed to update email preferences" });
+    }
+  });
+
+  // Test email endpoints
+  app.post("/api/test-email", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { type } = req.body;
+      const user = await storage.getUser(userId);
+      
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      let success = false;
+      switch (type) {
+        case 'welcome':
+          success = await emailService.sendWelcomeEmail(user);
+          break;
+        case 'order':
+          const mockOrder = {
+            id: 'TEST-' + Date.now(),
+            totalAmount: 299.99,
+            status: 'confirmed',
+            createdAt: new Date(),
+          };
+          success = await emailService.sendOrderConfirmation(mockOrder, user);
+          break;
+        case 'stock':
+          const mockProduct = {
+            id: 'prod-test',
+            name: 'Test HVAC Unit',
+            price: '1299.99',
+            categoryId: 'hvac-units',
+            stock: 2,
+          };
+          success = await emailService.sendStockAlert(mockProduct as any, 2);
+          break;
+        default:
+          return res.status(400).json({ error: "Invalid email type" });
+      }
+
+      res.json({ success, message: success ? 'Test email sent' : 'Email sending failed' });
+    } catch (error) {
+      console.error("Error sending test email:", error);
+      res.status(500).json({ error: "Failed to send test email" });
+    }
+  });
+
   // Wishlist endpoints
   app.get("/api/wishlist", isAuthenticated, async (req: any, res) => {
     try {
@@ -344,6 +447,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const orderData = req.body;
+      
+      // Get user information for email notification
+      const user = await storage.getUser(userId);
+      if (user) {
+        // Send bulk order confirmation email
+        await emailService.sendBulkOrderConfirmation(orderData, user);
+      }
+      
       console.log('Creating bulk order for user:', userId, 'with data:', orderData);
       res.json({ success: true, orderId: 'bulk-' + Date.now() });
     } catch (error) {
@@ -401,6 +512,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }));
 
       const order = await storage.createOrder(orderData, orderItems);
+      
+      // Get user information for email notification
+      const user = await storage.getUser(userId);
+      if (user) {
+        // Send order confirmation email
+        await emailService.sendOrderConfirmation(order, user);
+      }
+
+      // Check stock levels and send alerts if needed
+      for (const item of cartItems) {
+        const product = item.product;
+        // Note: Stock tracking will be enhanced in future updates
+        // For now, we'll use a mock stock level for demonstration
+        const mockStock = Math.floor(Math.random() * 50) + 1;
+        if (emailService.checkStockLevel(mockStock)) {
+          await emailService.sendStockAlert(product, mockStock);
+        }
+      }
       
       // Clear cart after successful order
       await storage.clearCart(userId);

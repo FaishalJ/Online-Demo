@@ -10,6 +10,7 @@ import { InventoryManagement } from "@/components/inventory/inventory-management
 import { ServiceManagement } from "@/components/service/service-management";
 import { CustomerManagement } from "@/components/crm/customer-management";
 import { QuoteGenerator } from "@/components/quotes/quote-generator";
+import { EmailTesting } from "@/components/admin/email-testing";
 import { 
   BarChart3, 
   Package, 
@@ -20,7 +21,8 @@ import {
   Wrench,
   FileText,
   Shield,
-  Building2
+  Building2,
+  Mail
 } from "lucide-react";
 
 export default function AdminDashboard() {
@@ -108,7 +110,7 @@ export default function AdminDashboard() {
         {/* Management Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
           <div className="overflow-x-auto">
-            <TabsList className="grid w-full grid-cols-7 min-w-max">
+            <TabsList className="grid w-full grid-cols-8 min-w-max">
               <TabsTrigger value="analytics" className="flex items-center gap-2 whitespace-nowrap">
                 <BarChart3 className="h-4 w-4" />
                 Analytics
@@ -136,6 +138,10 @@ export default function AdminDashboard() {
               <TabsTrigger value="orders" className="flex items-center gap-2 whitespace-nowrap">
                 <ShoppingCart className="h-4 w-4" />
                 Orders
+              </TabsTrigger>
+              <TabsTrigger value="emails" className="flex items-center gap-2 whitespace-nowrap">
+                <Mail className="h-4 w-4" />
+                Email System
               </TabsTrigger>
             </TabsList>
           </div>
@@ -225,6 +231,21 @@ export default function AdminDashboard() {
                     Go to Order Admin
                   </button>
                 </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Email System Management */}
+          <TabsContent value="emails" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Mail className="h-5 w-5" />
+                  Email Notification System
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <EmailTesting />
               </CardContent>
             </Card>
           </TabsContent>
