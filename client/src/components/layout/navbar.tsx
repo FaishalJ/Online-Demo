@@ -100,13 +100,13 @@ export default function Navbar() {
                 >
                   Products
                 </Link>
-                <a 
-                  href="#categories" 
+                <Link 
+                  href="/categories" 
                   className="text-gray-500 hover:text-primary px-3 py-2 text-sm font-medium transition-colors"
                   data-testid="nav-categories"
                 >
                   Categories
-                </a>
+                </Link>
                 <a 
                   href="#support" 
                   className="text-gray-500 hover:text-primary px-3 py-2 text-sm font-medium transition-colors"
