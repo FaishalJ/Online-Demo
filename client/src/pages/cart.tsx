@@ -1,4 +1,5 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
@@ -18,6 +19,7 @@ import { useEffect } from "react";
 export default function Cart() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const [, setLocation] = useLocation();
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -205,16 +207,8 @@ export default function Cart() {
   };
 
   const handleCheckout = () => {
-    // For demo purposes, use a basic shipping address
-    const shippingAddress = {
-      street: "123 Main St",
-      city: "Anytown",
-      state: "CA",
-      zipCode: "12345",
-      country: "USA"
-    };
-    
-    createOrderMutation.mutate(shippingAddress);
+    // Redirect to Stripe checkout page
+    setLocation('/checkout');
   };
 
   return (

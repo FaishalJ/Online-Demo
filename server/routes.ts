@@ -2,8 +2,17 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
+import Stripe from "stripe";
 import { emailService } from "./email";
 import { aiService } from "./ai";
+
+// Initialize Stripe
+if (!process.env.STRIPE_SECRET_KEY) {
+  throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
+}
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+  apiVersion: "2023-10-16",
+});
 import { insertCategorySchema, insertProductSchema, insertCartItemSchema, insertProductReviewSchema } from "@shared/schema";
 import { z } from "zod";
 import { like, and, gte, lte, desc, eq, sql, inArray } from "drizzle-orm";
@@ -829,6 +838,73 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error recording product view:", error);
       res.status(500).json({ message: "Failed to record product view" });
+    }
+  });
+
+  // Stripe payment routes
+  app.post("/api/create-payment-intent", isAuthenticated, async (req, res) => {
+    try {
+      const { amount } = req.body;
+      
+      if (!amount || isNaN(parseFloat(amount)) || parseFloat(amount) <= 0) {
+        return res.status(400).json({ 
+          error: "Invalid amount. Amount must be a positive number." 
+        });
+      }
+
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: Math.round(parseFloat(amount) * 100), // Convert to cents
+        currency: "usd",
+        metadata: {
+          userId: (req.user as any)?.claims?.sub || 'anonymous'
+        }
+      });
+      
+      res.json({ 
+        clientSecret: paymentIntent.client_secret,
+        paymentIntentId: paymentIntent.id
+      });
+    } catch (error: any) {
+      console.error("Stripe payment intent error:", error);
+      res.status(500).json({ 
+        error: "Error creating payment intent: " + error.message 
+      });
+    }
+  });
+
+  app.post("/api/confirm-payment", isAuthenticated, async (req, res) => {
+    try {
+      const { paymentIntentId, orderId } = req.body;
+      
+      if (!paymentIntentId || !orderId) {
+        return res.status(400).json({ 
+          error: "Payment intent ID and order ID are required" 
+        });
+      }
+
+      // Verify payment intent with Stripe
+      const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+      
+      if (paymentIntent.status === 'succeeded') {
+        // Update order status to paid
+        await storage.updateOrderStatus(orderId, 'paid');
+        
+        res.json({ 
+          success: true, 
+          paymentStatus: paymentIntent.status,
+          orderId: orderId
+        });
+      } else {
+        res.json({ 
+          success: false, 
+          paymentStatus: paymentIntent.status 
+        });
+      }
+    } catch (error: any) {
+      console.error("Payment confirmation error:", error);
+      res.status(500).json({ 
+        error: "Error confirming payment: " + error.message 
+      });
     }
   });
 

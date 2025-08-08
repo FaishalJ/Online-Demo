@@ -18,6 +18,8 @@ import AdminDashboard from "@/pages/admin-dashboard";
 import EmailSettings from "@/pages/email-settings";
 import Profile from "@/pages/profile";
 import Categories from "@/pages/categories";
+import Checkout from "@/pages/checkout";
+import OrderConfirmation from "@/pages/order-confirmation";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -32,6 +34,8 @@ function Router() {
           <Route path="/products" component={Products} />
           <Route path="/products/:id" component={ProductDetail} />
           <Route path="/cart" component={Cart} />
+          <Route path="/checkout" component={Checkout} />
+          <Route path="/order-confirmation/:orderId" component={OrderConfirmation} />
           <Route path="/comparison" component={ComparisonPage} />
           <Route path="/bulk-order" component={BulkOrderPage} />
           <Route path="/wishlist" component={WishlistPage} />
