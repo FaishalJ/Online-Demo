@@ -1,5 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Download, ArrowRight } from "lucide-react";
+import { downloadCatalog } from "@/lib/downloadUtils";
 import Navbar from "@/components/layout/navbar";
 import Footer from "@/components/layout/footer";
 import { ShoppingCart, Wrench, Settings, Award } from "lucide-react";
@@ -39,12 +41,15 @@ export default function Landing() {
                 Sign In to Browse Products
               </Button>
               <Button 
+                onClick={downloadCatalog}
                 variant="outline" 
                 size="lg" 
-                className="border-2 border-white text-white hover:bg-white hover:text-primary font-semibold w-full sm:w-auto px-6 sm:px-8 py-3 text-base sm:text-lg"
+                className="group border-2 border-white text-white hover:bg-white hover:text-gray-900 font-semibold w-full sm:w-auto px-6 sm:px-8 py-3 text-base sm:text-lg transition-all duration-200 hover:shadow-lg backdrop-blur-sm"
                 data-testid="button-catalog"
               >
+                <Download className="mr-2 h-5 w-5" />
                 Download Catalog
+                <ArrowRight className="ml-2 h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" />
               </Button>
             </div>
           </div>

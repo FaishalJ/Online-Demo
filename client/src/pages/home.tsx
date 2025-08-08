@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Product, Category } from "@/types";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Download } from "lucide-react";
+import { downloadCatalog } from "@/lib/downloadUtils";
 
 export default function Home() {
   const { data: categories, isLoading: categoriesLoading } = useQuery<Category[]>({
@@ -53,12 +54,15 @@ export default function Home() {
                 </Button>
               </Link>
               <Button 
+                onClick={downloadCatalog}
                 variant="outline" 
                 size="lg" 
-                className="border-2 border-white text-white hover:bg-white hover:text-primary font-semibold"
+                className="group border-2 border-white text-white hover:bg-white hover:text-gray-900 font-semibold transition-all duration-200 hover:shadow-lg backdrop-blur-sm px-6 py-3"
                 data-testid="button-catalog"
               >
+                <Download className="mr-2 h-5 w-5" />
                 Download Catalog
+                <ArrowRight className="ml-2 h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" />
               </Button>
             </div>
           </div>
