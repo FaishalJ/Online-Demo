@@ -478,11 +478,16 @@ export class DatabaseStorage implements IStorage {
 
   // Brand operations
   async getAvailableBrands(): Promise<string[]> {
-    const result = await db.selectDistinct({ brand: products.brand })
-      .from(products)
-      .where(and(eq(products.isActive, true), sql`${products.brand} IS NOT NULL`));
-    
-    return result.map(r => r.brand).filter(Boolean);
+    try {
+      const result = await db.selectDistinct({ brand: products.brand })
+        .from(products)
+        .where(and(eq(products.isActive, true), sql`${products.brand} IS NOT NULL`));
+      
+      return result.map(r => r.brand).filter(Boolean) as string[];
+    } catch (error) {
+      console.error("Error getting brands:", error);
+      return [];
+    }
   }
 }
 

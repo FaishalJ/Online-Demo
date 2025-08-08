@@ -649,7 +649,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Advanced search route
-  app.get('/api/products/search', async (req, res) => {
+  app.get('/api/search/products', async (req, res) => {
     try {
       const {
         q: query,
@@ -657,75 +657,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
         brands,
         minPrice,
         maxPrice,
-        minRating,
         inStock,
-        features,
         sortBy = 'relevance'
       } = req.query;
 
-      let conditions: any[] = [eq(storage.products.isActive, true)];
-
+      // Get all products and filter manually
+      const allProducts = await storage.getProducts();
+      let filteredProducts = allProducts.filter(p => p.isActive);
+      
       // Text search
       if (query) {
-        conditions.push(
-          sql`(${storage.products.name} ILIKE ${`%${query}%`} OR ${storage.products.description} ILIKE ${`%${query}%`})`
+        const searchTerm = (query as string).toLowerCase();
+        filteredProducts = filteredProducts.filter(p => 
+          p.name.toLowerCase().includes(searchTerm) ||
+          (p.description && p.description.toLowerCase().includes(searchTerm))
         );
       }
-
+      
       // Category filter
       if (categoryId) {
-        conditions.push(eq(storage.products.categoryId, categoryId as string));
+        filteredProducts = filteredProducts.filter(p => p.categoryId === categoryId);
       }
-
+      
       // Brand filter
       if (brands) {
         const brandList = (brands as string).split(',');
-        conditions.push(inArray(storage.products.brand, brandList));
+        filteredProducts = filteredProducts.filter(p => 
+          p.brand && brandList.includes(p.brand)
+        );
       }
-
-      // Price range
+      
+      // Price range filters
       if (minPrice) {
-        conditions.push(gte(storage.products.price, minPrice as string));
+        filteredProducts = filteredProducts.filter(p => 
+          parseFloat(p.price) >= parseFloat(minPrice as string)
+        );
       }
+      
       if (maxPrice) {
-        conditions.push(lte(storage.products.price, maxPrice as string));
+        filteredProducts = filteredProducts.filter(p => 
+          parseFloat(p.price) <= parseFloat(maxPrice as string)
+        );
       }
-
+      
       // Stock filter
       if (inStock === 'true') {
-        conditions.push(sql`${storage.products.stockQuantity} > 0`);
+        filteredProducts = filteredProducts.filter(p => p.stockQuantity > 0);
       }
-
-      // Features filter
-      if (features) {
-        const featureList = (features as string).split(',');
-        for (const feature of featureList) {
-          conditions.push(sql`${storage.products.features} @> ${JSON.stringify([feature])}`);
-        }
-      }
-
-      let orderBy: any = desc(storage.products.createdAt);
+      
+      // Sort results
       switch (sortBy) {
         case 'price-low':
-          orderBy = storage.products.price;
+          filteredProducts.sort((a, b) => parseFloat(a.price) - parseFloat(b.price));
           break;
         case 'price-high':
-          orderBy = desc(storage.products.price);
+          filteredProducts.sort((a, b) => parseFloat(b.price) - parseFloat(a.price));
           break;
         case 'newest':
-          orderBy = desc(storage.products.createdAt);
+          filteredProducts.sort((a, b) => 
+            new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+          );
           break;
-        default:
-          orderBy = desc(storage.products.createdAt);
       }
 
-      const products = await storage.db.select()
-        .from(storage.products)
-        .where(and(...conditions))
-        .orderBy(orderBy)
-        .limit(50);
-
-      res.json({ products });
+      res.json({ products: filteredProducts.slice(0, 50) });
     } catch (error) {
       console.error("Error searching products:", error);
       res.status(500).json({ message: "Failed to search products" });
@@ -733,9 +728,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Brand routes
-  app.get('/api/products/brands', async (req, res) => {
+  app.get('/api/search/brands', async (req, res) => {
     try {
-      const brands = await storage.getAvailableBrands();
+      // Simplified approach - get brands from existing products
+      const products = await storage.getProducts();
+      const brands = [...new Set(products
+        .filter(p => p.isActive && p.brand)
+        .map(p => p.brand!)
+      )];
       res.json(brands);
     } catch (error) {
       console.error("Error fetching brands:", error);
