@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Button } from "@/components/ui/button";
+import { LoadingButton } from "@/components/ui/loading-button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { Product } from "@/types";
@@ -132,7 +132,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             </p>
             
             {/* Specifications Preview */}
-            {product.specifications && (
+            {product.specifications && Object.keys(product.specifications).length > 0 && (
               <div className="mb-4">
                 <p className="text-xs text-gray-500" data-testid={`text-sku-${product.id}`}>
                   SKU: {product.sku}
@@ -140,20 +140,22 @@ export default function ProductCard({ product }: ProductCardProps) {
               </div>
             )}
             
-            <div className="flex items-center justify-between">
-              <span className="text-2xl font-bold text-gray-900" data-testid={`text-price-${product.id}`}>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <span className="text-xl sm:text-2xl font-bold text-gray-900" data-testid={`text-price-${product.id}`}>
                 ${parseFloat(product.price).toFixed(2)}
               </span>
-              <Button 
+              <LoadingButton 
                 onClick={handleAddToCart}
-                disabled={stockQuantity === 0 || addToCartMutation.isPending}
+                disabled={stockQuantity === 0}
+                loading={addToCartMutation.isPending}
+                loadingText="Adding..."
                 size="sm"
-                className="font-medium transition-colors"
+                className="font-medium transition-colors w-full sm:w-auto bg-primary hover:bg-primary/90"
                 data-testid={`button-add-to-cart-${product.id}`}
               >
                 <ShoppingCart className="mr-2 h-4 w-4" />
-                {addToCartMutation.isPending ? "Adding..." : "Add to Cart"}
-              </Button>
+                Add to Cart
+              </LoadingButton>
             </div>
           </div>
         </CardContent>

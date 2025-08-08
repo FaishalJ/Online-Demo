@@ -10,9 +10,10 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
+import { ProductGridSkeleton } from "@/components/product/product-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Product, Category } from "@/types";
-import { Search, Filter } from "lucide-react";
+import { Search, Filter, Package } from "lucide-react";
 
 export default function Products() {
   const [location] = useLocation();
@@ -203,16 +204,16 @@ export default function Products() {
 
           {/* Products Grid */}
           <div className="flex-1">
-            <div className="flex justify-between items-center mb-6">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
               <div>
-                <h1 className="text-2xl font-bold text-gray-900" data-testid="products-title">All Products</h1>
-                <p className="text-gray-600 mt-1" data-testid="products-count">
+                <h1 className="text-xl sm:text-2xl font-bold text-gray-900" data-testid="products-title">All Products</h1>
+                <p className="text-gray-600 mt-1 text-sm sm:text-base" data-testid="products-count">
                   {productsLoading ? "Loading..." : `Showing ${sortedProducts.length} products`}
                 </p>
               </div>
               <div className="flex items-center space-x-4">
                 <Select value={sortBy} onValueChange={setSortBy}>
-                  <SelectTrigger className="w-48" data-testid="select-sort">
+                  <SelectTrigger className="w-36 sm:w-48" data-testid="select-sort">
                     <SelectValue placeholder="Sort by" />
                   </SelectTrigger>
                   <SelectContent>
@@ -225,33 +226,31 @@ export default function Products() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {productsLoading ? (
-                Array(9).fill(0).map((_, i) => (
-                  <Card key={i} className="overflow-hidden" data-testid={`skeleton-product-${i}`}>
-                    <Skeleton className="aspect-square" />
-                    <CardContent className="p-6">
-                      <Skeleton className="h-4 w-1/2 mb-2" />
-                      <Skeleton className="h-6 w-full mb-2" />
-                      <Skeleton className="h-4 w-full mb-4" />
-                      <div className="flex items-center justify-between">
-                        <Skeleton className="h-8 w-20" />
-                        <Skeleton className="h-10 w-24" />
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))
-              ) : sortedProducts.length === 0 ? (
-                <div className="col-span-full text-center py-12" data-testid="no-products">
-                  <p className="text-gray-500 text-lg">No products found</p>
-                  <p className="text-gray-400 text-sm mt-2">Try adjusting your filters or search terms</p>
+            {productsLoading ? (
+              <ProductGridSkeleton count={9} />
+            ) : sortedProducts.length === 0 ? (
+              <div className="text-center py-12" data-testid="no-products">
+                <div className="max-w-md mx-auto">
+                  <Package className="h-16 w-16 text-gray-300 mx-auto mb-4" />
+                  <h3 className="text-lg font-semibold text-gray-900 mb-2">No products found</h3>
+                  <p className="text-gray-500 text-sm">Try adjusting your filters or search terms</p>
+                  <Button 
+                    onClick={() => window.location.href = "/products"}
+                    className="mt-4"
+                    variant="outline"
+                    data-testid="button-clear-filters"
+                  >
+                    Clear Filters
+                  </Button>
                 </div>
-              ) : (
-                sortedProducts.map((product) => (
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+                {sortedProducts.map((product) => (
                   <ProductCard key={product.id} product={product} />
-                ))
-              )}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>

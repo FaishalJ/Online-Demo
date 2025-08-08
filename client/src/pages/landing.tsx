@@ -29,10 +29,10 @@ export default function Landing() {
             <p className="text-xl mb-8 text-gray-200" data-testid="hero-description">
               Trusted by contractors and facilities managers nationwide. Find everything you need for commercial and residential HVAC systems.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4">
+            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 px-4 sm:px-0">
               <Button 
                 size="lg" 
-                className="bg-accent hover:bg-yellow-600 text-white font-semibold"
+                className="bg-accent hover:bg-yellow-600 text-white font-semibold w-full sm:w-auto px-6 sm:px-8 py-3 text-base sm:text-lg"
                 onClick={() => window.location.href = "/api/login"}
                 data-testid="button-login"
               >
@@ -41,7 +41,7 @@ export default function Landing() {
               <Button 
                 variant="outline" 
                 size="lg" 
-                className="border-2 border-white text-white hover:bg-white hover:text-primary font-semibold"
+                className="border-2 border-white text-white hover:bg-white hover:text-primary font-semibold w-full sm:w-auto px-6 sm:px-8 py-3 text-base sm:text-lg"
                 data-testid="button-catalog"
               >
                 Download Catalog

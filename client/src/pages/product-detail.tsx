@@ -216,7 +216,7 @@ export default function ProductDetail() {
             </div>
 
             {/* Specifications */}
-            {product.specifications && (
+            {product.specifications && Object.keys(product.specifications).length > 0 && (
               <div className="mb-6">
                 <h3 className="text-lg font-semibold text-gray-900 mb-4" data-testid="specifications-title">
                   Specifications

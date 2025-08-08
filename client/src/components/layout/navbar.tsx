@@ -8,12 +8,14 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { MobileSearch } from "@/components/layout/mobile-search";
 import type { CartItemWithProduct } from "@/types";
 import { Search, ShoppingCart, Menu, User, Settings, LogOut, Shield } from "lucide-react";
 
 export default function Navbar() {
   const [location] = useLocation();
   const [searchTerm, setSearchTerm] = useState("");
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const { user, isAuthenticated, isLoading } = useAuth();
   
   const { data: cartItems = [] } = useQuery<CartItemWithProduct[]>({
@@ -69,8 +71,9 @@ export default function Navbar() {
           {/* Logo and Desktop Navigation */}
           <div className="flex items-center space-x-8">
             <Link href="/" data-testid="link-home">
-              <h1 className="text-2xl font-bold text-primary cursor-pointer" data-testid="logo">
-                HVAC Pro Shop
+              <h1 className="text-xl sm:text-2xl font-bold text-primary cursor-pointer" data-testid="logo">
+                <span className="hidden sm:inline">HVAC Pro Shop</span>
+                <span className="sm:hidden">HVAC Pro</span>
               </h1>
             </Link>
             <div className="hidden md:block">
@@ -287,6 +290,9 @@ export default function Navbar() {
           </div>
         </div>
       </div>
+
+      {/* Mobile Search Overlay */}
+      <MobileSearch isOpen={isMobileSearchOpen} onClose={() => setIsMobileSearchOpen(false)} />
     </nav>
   );
 }
