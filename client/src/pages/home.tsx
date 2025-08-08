@@ -7,8 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Product, Category } from "@/types";
-import { ArrowRight, Download } from "lucide-react";
+import { ArrowRight, Download, MessageCircle } from "lucide-react";
+import { useState } from "react";
 import { downloadCatalog } from "@/lib/downloadUtils";
+import AIChatbot from "@/components/ai/ai-chatbot";
 
 export default function Home() {
   const { data: categories, isLoading: categoriesLoading } = useQuery<Category[]>({
@@ -18,6 +20,8 @@ export default function Home() {
   const { data: featuredProducts, isLoading: productsLoading } = useQuery<Product[]>({
     queryKey: ["/api/products"],
   });
+
+  const [isChatbotOpen, setIsChatbotOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -177,6 +181,28 @@ export default function Home() {
       </section>
 
       <Footer />
+
+      {/* AI Chatbot - Floating Button and Interface */}
+      {!isChatbotOpen && (
+        <Button
+          onClick={() => setIsChatbotOpen(true)}
+          className="fixed bottom-6 right-6 rounded-full w-14 h-14 shadow-lg bg-blue-600 hover:bg-blue-700 z-50"
+          data-testid="button-ai-chat"
+        >
+          <MessageCircle className="h-6 w-6 text-white" />
+        </Button>
+      )}
+
+      {/* AI Chatbot Interface */}
+      {isChatbotOpen && (
+        <div className="fixed bottom-6 right-6 z-50">
+          <AIChatbot 
+            isOpen={isChatbotOpen}
+            onToggle={() => setIsChatbotOpen(!isChatbotOpen)}
+            initialMessage="Hi! I'm looking for HVAC equipment recommendations for my project."
+          />
+        </div>
+      )}
     </div>
   );
 }
