@@ -10,14 +10,19 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, CreditCard, Shield, Truck } from 'lucide-react';
-import type { CartItem } from '@/types';
+import type { CartItemWithProduct } from '@/types';
 
-// Make sure to call `loadStripe` outside of a component's render to avoid
-// recreating the `Stripe` object on every render.
-if (!import.meta.env.VITE_STRIPE_PUBLIC_KEY) {
-  throw new Error('Missing required Stripe key: VITE_STRIPE_PUBLIC_KEY');
-}
-const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY);
+// Initialize Stripe
+let stripePromise: any = null;
+const getStripe = () => {
+  if (!stripePromise) {
+    const publicKey = import.meta.env.VITE_STRIPE_PUBLIC_KEY;
+    if (publicKey) {
+      stripePromise = loadStripe(publicKey);
+    }
+  }
+  return stripePromise;
+};
 
 const CheckoutForm = ({ total, onPaymentSuccess }: { total: number, onPaymentSuccess: (orderId: string) => void }) => {
   const stripe = useStripe();
@@ -111,7 +116,7 @@ export default function Checkout() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
 
-  const { data: cartItems, isLoading: cartLoading } = useQuery<CartItem[]>({
+  const { data: cartItems, isLoading: cartLoading } = useQuery<CartItemWithProduct[]>({
     queryKey: ["/api/cart"],
   });
 
@@ -269,7 +274,7 @@ export default function Checkout() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <Elements stripe={stripePromise} options={{ clientSecret }}>
+                <Elements stripe={getStripe()} options={{ clientSecret }}>
                   <CheckoutForm total={total} onPaymentSuccess={handlePaymentSuccess} />
                 </Elements>
               </CardContent>
