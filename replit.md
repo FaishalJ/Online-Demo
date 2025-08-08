@@ -1,0 +1,85 @@
+# Overview
+
+This is a full-stack e-commerce application for HVAC (Heating, Ventilation, and Air Conditioning) equipment and parts. The application is built for professional contractors and facilities managers to browse, search, and purchase HVAC products. It features a React frontend with a modern UI built using shadcn/ui components, and an Express.js backend with PostgreSQL database integration using Drizzle ORM.
+
+The application includes user authentication through Replit Auth, product catalog management, shopping cart functionality, and admin capabilities for managing products and categories. It's designed as a professional B2B platform with role-based access control.
+
+# User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+# System Architecture
+
+## Frontend Architecture
+- **Framework**: React 18 with TypeScript
+- **Routing**: Wouter for lightweight client-side routing
+- **State Management**: TanStack Query (React Query) for server state management
+- **UI Framework**: shadcn/ui components built on Radix UI primitives
+- **Styling**: Tailwind CSS with CSS custom properties for theming
+- **Form Handling**: React Hook Form with Zod validation
+- **Build Tool**: Vite for fast development and optimized production builds
+
+## Backend Architecture
+- **Runtime**: Node.js with TypeScript
+- **Framework**: Express.js for REST API endpoints
+- **Database ORM**: Drizzle ORM for type-safe database operations
+- **Session Management**: Express sessions with PostgreSQL storage
+- **Authentication**: Replit Auth with OpenID Connect
+- **Validation**: Zod schemas shared between client and server
+- **Error Handling**: Centralized error middleware with structured responses
+
+## Database Design
+- **Primary Database**: PostgreSQL with connection pooling via Neon
+- **Schema Management**: Drizzle migrations with shared schema definitions
+- **Key Tables**:
+  - Users with role-based access (user/admin)
+  - Products with categories, pricing, and inventory tracking
+  - Shopping cart with user associations
+  - Orders and order items for transaction history
+  - Sessions for authentication state
+
+## Authentication & Authorization
+- **Provider**: Replit Auth using OpenID Connect
+- **Session Storage**: PostgreSQL-backed sessions with connect-pg-simple
+- **Role-Based Access**: User roles (user/admin) with protected routes
+- **Security**: HTTP-only cookies, CSRF protection, secure session handling
+
+## API Architecture
+- **Pattern**: RESTful API with conventional HTTP methods
+- **Structure**: Resource-based endpoints (/api/products, /api/cart, etc.)
+- **Validation**: Request/response validation using shared Zod schemas
+- **Error Handling**: Consistent error responses with appropriate HTTP status codes
+- **Logging**: Request/response logging with performance metrics
+
+## Development Architecture
+- **Monorepo Structure**: Shared types and schemas between client/server
+- **Hot Reloading**: Vite dev server with Express API proxy
+- **TypeScript**: Strict type checking across the entire codebase
+- **Path Aliases**: Configured for clean imports (@/, @shared/, etc.)
+
+# External Dependencies
+
+## Database Services
+- **Neon PostgreSQL**: Serverless PostgreSQL database with connection pooling
+- **Database Connection**: Uses @neondatabase/serverless with WebSocket support
+
+## Authentication Services
+- **Replit Auth**: OpenID Connect provider for user authentication
+- **Session Storage**: PostgreSQL-backed session persistence
+
+## UI Libraries
+- **Radix UI**: Headless UI primitives for accessibility and functionality
+- **Lucide React**: Icon library for consistent iconography
+- **Tailwind CSS**: Utility-first CSS framework for styling
+
+## Development Tools
+- **Vite**: Build tool with hot module replacement and optimizations
+- **TypeScript**: Static type checking and enhanced developer experience
+- **ESBuild**: Fast JavaScript bundler for production builds
+
+## Runtime Dependencies
+- **Express.js**: Web application framework for API routes
+- **Drizzle ORM**: Type-safe database queries and migrations
+- **TanStack Query**: Server state management and caching
+- **React Hook Form**: Form state management and validation
+- **Zod**: Runtime type validation for data schemas
