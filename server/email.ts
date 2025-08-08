@@ -53,8 +53,11 @@ const emailTemplates = {
             <div class="order-details">
               <h3>Order Details</h3>
               <p><strong>Order ID:</strong> #${order.id}</p>
-              <p><strong>Order Date:</strong> ${new Date(order.createdAt).toLocaleDateString()}</p>
-              <p><strong>Total Amount:</strong> $${typeof order.total === 'string' ? parseFloat(order.total).toFixed(2) : (order.total || order.totalAmount || 0).toFixed(2)}</p>
+              <p><strong>Order Date:</strong> ${order.createdAt ? new Date(order.createdAt).toLocaleDateString() : new Date().toLocaleDateString()}</p>
+              <p><strong>Total Amount:</strong> $${(() => {
+                const amount = order.total || order.totalAmount || 0;
+                return typeof amount === 'string' ? parseFloat(amount).toFixed(2) : Number(amount).toFixed(2);
+              })()}</p>
               <p><strong>Status:</strong> ${order.status}</p>
             </div>
             <div class="order-details">
@@ -218,7 +221,9 @@ export const emailService = {
       console.log('📧 Order Confirmation Email (Console Mode):');
       console.log(`To: ${user.email}`);
       console.log(`Order ID: #${order.id}`);
-      console.log(`Amount: $${order.total || order.totalAmount || '0.00'}`);
+      const amount = order.total || order.totalAmount || 0;
+      const displayAmount = typeof amount === 'string' ? amount : amount.toFixed(2);
+      console.log(`Amount: $${displayAmount}`);
       return true;
     }
 
