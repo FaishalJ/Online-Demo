@@ -16,6 +16,7 @@ import BulkOrderPage from "@/pages/bulk-order";
 import WishlistPage from "@/pages/wishlist-page";
 import AdminDashboard from "@/pages/admin-dashboard";
 import EmailSettings from "@/pages/email-settings";
+import Profile from "@/pages/profile";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -36,6 +37,7 @@ function Router() {
           <Route path="/admin" component={Admin} />
           <Route path="/admin-dashboard" component={AdminDashboard} />
           <Route path="/email-settings" component={EmailSettings} />
+          <Route path="/profile" component={Profile} />
         </>
       )}
       <Route component={NotFound} />

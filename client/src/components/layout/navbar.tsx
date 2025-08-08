@@ -194,10 +194,10 @@ export default function Navbar() {
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <a href="#profile" className="flex items-center space-x-2 cursor-pointer" data-testid="dropdown-profile">
+                    <Link href="/profile" className="flex items-center space-x-2 cursor-pointer" data-testid="dropdown-profile">
                       <Settings className="h-4 w-4" />
                       <span>Profile Settings</span>
-                    </a>
+                    </Link>
                   </DropdownMenuItem>
                   {user.role === 'admin' && (
                     <>
