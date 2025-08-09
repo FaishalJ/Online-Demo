@@ -80,6 +80,11 @@ export default function Admin() {
     enabled: isAuthenticated && user?.role === 'admin',
   });
 
+  const { data: users = [], isLoading: usersLoading } = useQuery<any[]>({
+    queryKey: ["/api/admin/users"],
+    enabled: isAuthenticated && user?.role === 'admin',
+  });
+
   // Delete product mutation
   const deleteProductMutation = useMutation({
     mutationFn: async (productId: string) => {
@@ -109,6 +114,39 @@ export default function Admin() {
       toast({
         title: "Error",
         description: "Failed to delete product. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Promote user to admin mutation
+  const promoteUserMutation = useMutation({
+    mutationFn: async (email: string) => {
+      await apiRequest("POST", "/api/admin/promote-user", { email });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      toast({
+        title: "User promoted",
+        description: "User has been promoted to admin successfully.",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      
+      toast({
+        title: "Error",
+        description: "Failed to promote user. Please try again.",
         variant: "destructive",
       });
     },
@@ -347,7 +385,7 @@ export default function Admin() {
                 <TabsTrigger value="orders" data-testid="tab-orders">Orders</TabsTrigger>
                 <TabsTrigger value="inventory" data-testid="tab-inventory">Inventory</TabsTrigger>
                 <TabsTrigger value="customers" data-testid="tab-customers">Customers</TabsTrigger>
-                <TabsTrigger value="quotes" data-testid="tab-quotes">Quotes</TabsTrigger>
+                <TabsTrigger value="users" data-testid="tab-users">Users</TabsTrigger>
                 <TabsTrigger value="email" data-testid="tab-email">Email</TabsTrigger>
               </TabsList>
             </div>
@@ -1131,17 +1169,85 @@ export default function Admin() {
             </TabsContent>
 
             {/* Quotes Tab */}
-            <TabsContent value="quotes" className="p-6">
-              <h2 className="text-xl font-semibold text-gray-900 mb-6" data-testid="quotes-management-title">
-                Quote Management
+            <TabsContent value="users" className="p-6">
+              <h2 className="text-xl font-semibold text-gray-900 mb-6" data-testid="users-management-title">
+                User Management
               </h2>
-              <div className="text-center py-12" data-testid="quotes-placeholder">
-                <div className="flex flex-col items-center space-y-4">
-                  <FileText className="h-16 w-16 text-gray-400" />
-                  <p className="text-gray-500">Professional quote generation and management</p>
-                  <p className="text-sm text-gray-400">Project quotes, pricing templates, customer proposals</p>
+              
+              {usersLoading ? (
+                <div className="space-y-4">
+                  {[...Array(5)].map((_, i) => (
+                    <Skeleton key={i} className="h-16 w-full" />
+                  ))}
                 </div>
-              </div>
+              ) : (
+                <div className="space-y-6">
+                  <div className="flex justify-between items-center">
+                    <p className="text-gray-600" data-testid="users-count">
+                      Total users: {users.length}
+                    </p>
+                  </div>
+
+                  <Card>
+                    <CardContent className="p-0">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Name</TableHead>
+                            <TableHead>Email</TableHead>
+                            <TableHead>Role</TableHead>
+                            <TableHead>Status</TableHead>
+                            <TableHead>Joined</TableHead>
+                            <TableHead>Actions</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {users.map((user: any) => (
+                            <TableRow key={user.id} data-testid={`user-row-${user.id}`}>
+                              <TableCell className="font-medium">
+                                {user.firstName} {user.lastName}
+                              </TableCell>
+                              <TableCell>{user.email}</TableCell>
+                              <TableCell>
+                                <Badge variant={user.role === 'admin' ? 'destructive' : 'secondary'}>
+                                  {user.role}
+                                </Badge>
+                              </TableCell>
+                              <TableCell>
+                                <Badge variant={user.emailVerified ? 'default' : 'outline'}>
+                                  {user.emailVerified ? 'Verified' : 'Unverified'}
+                                </Badge>
+                              </TableCell>
+                              <TableCell>
+                                {new Date(user.createdAt).toLocaleDateString()}
+                              </TableCell>
+                              <TableCell>
+                                {user.role === 'user' && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    data-testid={`promote-user-${user.id}`}
+                                    disabled={promoteUserMutation.isPending}
+                                    onClick={() => {
+                                      promoteUserMutation.mutate(user.email);
+                                    }}
+                                  >
+                                    <UserCheck className="h-4 w-4 mr-1" />
+                                    Promote to Admin
+                                  </Button>
+                                )}
+                                {user.role === 'admin' && (
+                                  <span className="text-sm text-gray-500">Admin User</span>
+                                )}
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </CardContent>
+                  </Card>
+                </div>
+              )}
             </TabsContent>
 
             {/* Email Tab */}
