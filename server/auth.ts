@@ -159,11 +159,31 @@ export function setupAuth(app: Express) {
     })(req, res, next);
   });
 
-  // Logout route
+  // Logout routes (both POST and GET for compatibility)
   app.post("/api/logout", (req, res, next) => {
     req.logout((err) => {
       if (err) return next(err);
-      res.sendStatus(200);
+      req.session.destroy((err) => {
+        if (err) {
+          console.error('Session destruction error:', err);
+          return res.status(500).json({ message: "Logout failed" });
+        }
+        res.clearCookie('connect.sid'); // Clear the session cookie
+        res.status(200).json({ message: "Logged out successfully" });
+      });
+    });
+  });
+
+  app.get("/api/logout", (req, res, next) => {
+    req.logout((err) => {
+      if (err) return next(err);
+      req.session.destroy((err) => {
+        if (err) {
+          console.error('Session destruction error:', err);
+        }
+        res.clearCookie('connect.sid'); // Clear the session cookie
+        res.redirect("/"); // Redirect to home page
+      });
     });
   });
 
