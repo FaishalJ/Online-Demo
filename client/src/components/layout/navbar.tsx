@@ -134,7 +134,7 @@ export default function Navbar() {
 
             {/* Admin Quick Access - Prominent Button for Admins */}
             {isAuthenticated && user?.role === 'admin' && (
-              <Link href="/admin-dashboard">
+              <Link href="/admin">
                 <Button 
                   variant="outline" 
                   size="sm" 
@@ -223,14 +223,8 @@ export default function Navbar() {
                         </p>
                       </div>
                       <DropdownMenuItem asChild>
-                        <Link href="/admin-dashboard" className="flex items-center space-x-2 cursor-pointer" data-testid="dropdown-admin-dashboard">
-                          <Shield className="h-4 w-4 text-orange-600" />
-                          <span>Admin Dashboard</span>
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
                         <Link href="/admin" className="flex items-center space-x-2 cursor-pointer" data-testid="dropdown-admin">
-                          <Settings className="h-4 w-4 text-orange-600" />
+                          <Shield className="h-4 w-4 text-orange-600" />
                           <span>Admin Panel</span>
                         </Link>
                       </DropdownMenuItem>
@@ -287,30 +281,17 @@ export default function Navbar() {
                         <p className="text-xs font-semibold text-orange-600 uppercase tracking-wide mb-2">
                           Administrator
                         </p>
-                        <div className="space-y-2">
-                          <Link href="/admin-dashboard" className="w-full">
-                            <Button 
-                              variant="outline" 
-                              size="sm" 
-                              className="w-full flex items-center justify-start space-x-2 bg-orange-50 border-orange-200 text-orange-700"
-                              data-testid="button-admin-dashboard-mobile"
-                            >
-                              <Shield className="h-4 w-4" />
-                              <span>Admin Dashboard</span>
-                            </Button>
-                          </Link>
-                          <Link href="/admin" className="w-full">
-                            <Button 
-                              variant="outline" 
-                              size="sm" 
-                              className="w-full flex items-center justify-start space-x-2 bg-orange-50 border-orange-200 text-orange-700"
-                              data-testid="button-admin-panel-mobile"
-                            >
-                              <Settings className="h-4 w-4" />
-                              <span>Admin Panel</span>
-                            </Button>
-                          </Link>
-                        </div>
+                        <Link href="/admin" className="w-full">
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="w-full flex items-center justify-start space-x-2 bg-orange-50 border-orange-200 text-orange-700"
+                            data-testid="button-admin-panel-mobile"
+                          >
+                            <Shield className="h-4 w-4" />
+                            <span>Admin Panel</span>
+                          </Button>
+                        </Link>
                       </div>
                       <div className="border-b border-gray-200 my-4" />
                     </>

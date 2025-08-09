@@ -155,7 +155,7 @@ const emailTemplates = {
               <p><strong>Price:</strong> $${typeof product.price === 'string' ? parseFloat(product.price).toFixed(2) : parseFloat(String(product.price)).toFixed(2)}</p>
             </div>
             <p><strong>Action Required:</strong> This product has fallen below the reorder threshold. Consider restocking to avoid stockouts.</p>
-            <a href="${process.env.FRONTEND_URL || 'https://your-app.replit.app'}/admin-dashboard?tab=inventory" class="button">Manage Inventory</a>
+            <a href="${process.env.FRONTEND_URL || 'https://your-app.replit.app'}/admin?tab=inventory" class="button">Manage Inventory</a>
           </div>
           <div class="footer">
             <p>HVAC Pro Shop - Inventory Management System</p>

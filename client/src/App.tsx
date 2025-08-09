@@ -14,7 +14,7 @@ import Admin from "@/pages/admin";
 import ComparisonPage from "@/pages/comparison";
 import BulkOrderPage from "@/pages/bulk-order";
 import WishlistPage from "@/pages/wishlist-page";
-import AdminDashboard from "@/pages/admin-dashboard";
+
 import EmailSettings from "@/pages/email-settings";
 import Profile from "@/pages/profile";
 import Categories from "@/pages/categories";
