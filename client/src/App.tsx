@@ -38,7 +38,11 @@ function Router() {
           <Route path="/" component={Landing} />
           <Route path="/auth" component={AuthPage} />
           <Route path="/test-auth" component={TestAuth} />
-          <Route component={Landing} />
+          <Route component={() => {
+            // Redirect any other route to auth page when not authenticated
+            window.location.href = "/auth";
+            return null;
+          }} />
         </>
       ) : (
         <>
