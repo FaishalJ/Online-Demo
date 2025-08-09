@@ -1,17 +1,13 @@
-import { useState } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useState, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { registerUserSchema, loginUserSchema, type RegisterUser, type LoginUser } from "@shared/schema";
 import { Building2, Shield, Users, Wrench } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { useEffect } from "react";
 import { useLocation } from "wouter";
 
 export default function AuthPage() {
@@ -20,6 +16,22 @@ export default function AuthPage() {
   const { isAuthenticated } = useAuth();
   const [, setLocation] = useLocation();
 
+  // Form state
+  const [loginData, setLoginData] = useState({
+    email: "",
+    password: "",
+  });
+
+  const [registerData, setRegisterData] = useState({
+    email: "",
+    password: "",
+    confirmPassword: "",
+    firstName: "",
+    lastName: "",
+  });
+
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
   // Redirect if already authenticated
   useEffect(() => {
     if (isAuthenticated) {
@@ -27,28 +39,8 @@ export default function AuthPage() {
     }
   }, [isAuthenticated, setLocation]);
 
-  const loginForm = useForm<LoginUser>({
-    resolver: zodResolver(loginUserSchema),
-    defaultValues: {
-      email: "",
-      password: "",
-    },
-  });
-
-  const registerForm = useForm<RegisterUser>({
-    resolver: zodResolver(registerUserSchema),
-    defaultValues: {
-      email: "",
-      password: "",
-      confirmPassword: "",
-      firstName: "",
-      lastName: "",
-    },
-    mode: "onBlur",
-  });
-
   const loginMutation = useMutation({
-    mutationFn: async (data: LoginUser) => {
+    mutationFn: async (data: typeof loginData) => {
       const response = await apiRequest("POST", "/api/login", data);
       return response.json();
     },
@@ -70,7 +62,7 @@ export default function AuthPage() {
   });
 
   const registerMutation = useMutation({
-    mutationFn: async (data: RegisterUser) => {
+    mutationFn: async (data: typeof registerData) => {
       const response = await apiRequest("POST", "/api/register", data);
       return response.json();
     },
@@ -91,12 +83,45 @@ export default function AuthPage() {
     },
   });
 
-  const onLoginSubmit = (data: LoginUser) => {
-    loginMutation.mutate(data);
+  const validateForm = (data: typeof registerData, isLoginForm = false) => {
+    const newErrors: Record<string, string> = {};
+
+    if (!data.email) {
+      newErrors.email = "Email is required";
+    } else if (!/\S+@\S+\.\S+/.test(data.email)) {
+      newErrors.email = "Email is invalid";
+    }
+
+    if (!data.password) {
+      newErrors.password = "Password is required";
+    } else if (data.password.length < 8 && !isLoginForm) {
+      newErrors.password = "Password must be at least 8 characters";
+    }
+
+    if (!isLoginForm) {
+      if (!data.firstName) newErrors.firstName = "First name is required";
+      if (!data.lastName) newErrors.lastName = "Last name is required";
+      if (data.password !== data.confirmPassword) {
+        newErrors.confirmPassword = "Passwords don't match";
+      }
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
   };
 
-  const onRegisterSubmit = (data: RegisterUser) => {
-    registerMutation.mutate(data);
+  const handleLoginSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (validateForm(loginData, true)) {
+      loginMutation.mutate(loginData);
+    }
+  };
+
+  const handleRegisterSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (validateForm(registerData)) {
+      registerMutation.mutate(registerData);
+    }
   };
 
   if (isAuthenticated) {
@@ -144,15 +169,11 @@ export default function AuthPage() {
         {/* Auth Form */}
         <div className="w-full max-w-md mx-auto">
           <Card>
-            <CardHeader className="space-y-1">
-              <div className="flex items-center justify-center space-x-2 mb-4">
-                <Building2 className="h-8 w-8 text-blue-600" />
-                <span className="text-2xl font-bold text-gray-900">HVAC Pro</span>
-              </div>
-              <CardTitle className="text-2xl text-center">
+            <CardHeader className="text-center">
+              <CardTitle className="text-2xl font-bold">
                 {isLogin ? "Sign In" : "Create Account"}
               </CardTitle>
-              <CardDescription className="text-center">
+              <CardDescription>
                 {isLogin
                   ? "Welcome back! Sign in to your account"
                   : "Join thousands of HVAC professionals"}
@@ -160,207 +181,132 @@ export default function AuthPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               {isLogin ? (
-                <Form {...loginForm}>
-                  <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-4">
-                    <FormField
-                      control={loginForm.control}
+                <form onSubmit={handleLoginSubmit} className="space-y-4">
+                  <div>
+                    <Label htmlFor="login-email">Email</Label>
+                    <Input
+                      id="login-email"
                       name="email"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Email</FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="your@email.com"
-                              type="email"
-                              data-testid="input-login-email"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
+                      placeholder="your@email.com"
+                      type="email"
+                      value={loginData.email}
+                      onChange={(e) => setLoginData(prev => ({ ...prev, email: e.target.value }))}
+                      data-testid="input-login-email"
                     />
-                    <FormField
-                      control={loginForm.control}
+                    {errors.email && <p className="text-sm text-red-600">{errors.email}</p>}
+                  </div>
+                  <div>
+                    <Label htmlFor="login-password">Password</Label>
+                    <Input
+                      id="login-password"
                       name="password"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Password</FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="••••••••"
-                              type="password"
-                              data-testid="input-login-password"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
+                      placeholder="••••••••"
+                      type="password"
+                      value={loginData.password}
+                      onChange={(e) => setLoginData(prev => ({ ...prev, password: e.target.value }))}
+                      data-testid="input-login-password"
                     />
-                    <Button
-                      type="submit"
-                      className="w-full"
-                      disabled={loginMutation.isPending}
-                      data-testid="button-sign-in"
-                    >
-                      {loginMutation.isPending ? "Signing in..." : "Sign In"}
-                    </Button>
-                  </form>
-                </Form>
+                    {errors.password && <p className="text-sm text-red-600">{errors.password}</p>}
+                  </div>
+                  <Button
+                    type="submit"
+                    className="w-full"
+                    disabled={loginMutation.isPending}
+                    data-testid="button-sign-in"
+                  >
+                    {loginMutation.isPending ? "Signing in..." : "Sign In"}
+                  </Button>
+                </form>
               ) : (
-                <Form {...registerForm}>
-                  <form onSubmit={registerForm.handleSubmit(onRegisterSubmit)} className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
-                      <FormField
-                        control={registerForm.control}
+                <form onSubmit={handleRegisterSubmit} className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="register-firstname">First Name</Label>
+                      <Input
+                        id="register-firstname"
                         name="firstName"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>First Name</FormLabel>
-                            <FormControl>
-                              <Input
-                                placeholder="John"
-                                data-testid="input-register-firstname"
-                                value={field.value || ""}
-                                onChange={field.onChange}
-                                onBlur={field.onBlur}
-                                name={field.name}
-                                ref={field.ref}
-                                disabled={field.disabled}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
+                        placeholder="John"
+                        value={registerData.firstName}
+                        onChange={(e) => setRegisterData(prev => ({ ...prev, firstName: e.target.value }))}
+                        data-testid="input-register-firstname"
                       />
-                      <FormField
-                        control={registerForm.control}
-                        name="lastName"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Last Name</FormLabel>
-                            <FormControl>
-                              <Input
-                                placeholder="Doe"
-                                data-testid="input-register-lastname"
-                                value={field.value || ""}
-                                onChange={field.onChange}
-                                onBlur={field.onBlur}
-                                name={field.name}
-                                ref={field.ref}
-                                disabled={field.disabled}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+                      {errors.firstName && <p className="text-sm text-red-600">{errors.firstName}</p>}
                     </div>
-                    <FormField
-                      control={registerForm.control}
+                    <div>
+                      <Label htmlFor="register-lastname">Last Name</Label>
+                      <Input
+                        id="register-lastname"
+                        name="lastName"
+                        placeholder="Doe"
+                        value={registerData.lastName}
+                        onChange={(e) => setRegisterData(prev => ({ ...prev, lastName: e.target.value }))}
+                        data-testid="input-register-lastname"
+                      />
+                      {errors.lastName && <p className="text-sm text-red-600">{errors.lastName}</p>}
+                    </div>
+                  </div>
+                  <div>
+                    <Label htmlFor="register-email">Email</Label>
+                    <Input
+                      id="register-email"
                       name="email"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Email</FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="your@email.com"
-                              type="email"
-                              data-testid="input-register-email"
-                              value={field.value || ""}
-                              onChange={field.onChange}
-                              onBlur={field.onBlur}
-                              name={field.name}
-                              ref={field.ref}
-                              disabled={field.disabled}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
+                      placeholder="your@email.com"
+                      type="email"
+                      value={registerData.email}
+                      onChange={(e) => setRegisterData(prev => ({ ...prev, email: e.target.value }))}
+                      data-testid="input-register-email"
                     />
-                    <FormField
-                      control={registerForm.control}
+                    {errors.email && <p className="text-sm text-red-600">{errors.email}</p>}
+                  </div>
+                  <div>
+                    <Label htmlFor="register-password">Password</Label>
+                    <Input
+                      id="register-password"
                       name="password"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Password</FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="••••••••"
-                              type="password"
-                              data-testid="input-register-password"
-                              value={field.value || ""}
-                              onChange={field.onChange}
-                              onBlur={field.onBlur}
-                              name={field.name}
-                              ref={field.ref}
-                              disabled={field.disabled}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
+                      placeholder="••••••••"
+                      type="password"
+                      value={registerData.password}
+                      onChange={(e) => setRegisterData(prev => ({ ...prev, password: e.target.value }))}
+                      data-testid="input-register-password"
                     />
-                    <FormField
-                      control={registerForm.control}
+                    {errors.password && <p className="text-sm text-red-600">{errors.password}</p>}
+                  </div>
+                  <div>
+                    <Label htmlFor="register-confirm-password">Confirm Password</Label>
+                    <Input
+                      id="register-confirm-password"
                       name="confirmPassword"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Confirm Password</FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="••••••••"
-                              type="password"
-                              data-testid="input-register-confirm-password"
-                              value={field.value || ""}
-                              onChange={field.onChange}
-                              onBlur={field.onBlur}
-                              name={field.name}
-                              ref={field.ref}
-                              disabled={field.disabled}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
+                      placeholder="••••••••"
+                      type="password"
+                      value={registerData.confirmPassword}
+                      onChange={(e) => setRegisterData(prev => ({ ...prev, confirmPassword: e.target.value }))}
+                      data-testid="input-register-confirm-password"
                     />
-                    <Button
-                      type="submit"
-                      className="w-full"
-                      disabled={registerMutation.isPending}
-                      data-testid="button-register"
-                    >
-                      {registerMutation.isPending ? "Creating account..." : "Create Account"}
-                    </Button>
-                  </form>
-                </Form>
+                    {errors.confirmPassword && <p className="text-sm text-red-600">{errors.confirmPassword}</p>}
+                  </div>
+                  <Button
+                    type="submit"
+                    className="w-full"
+                    disabled={registerMutation.isPending}
+                    data-testid="button-register"
+                  >
+                    {registerMutation.isPending ? "Creating account..." : "Create Account"}
+                  </Button>
+                </form>
               )}
-
-              <div className="relative">
-                <div className="absolute inset-0 flex items-center">
-                  <span className="w-full border-t" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-background px-2 text-muted-foreground">
-                    {isLogin ? "Don't have an account?" : "Already have an account?"}
-                  </span>
-                </div>
+              
+              <div className="text-center">
+                <button
+                  type="button"
+                  onClick={() => setIsLogin(!isLogin)}
+                  className="text-blue-600 hover:text-blue-800 text-sm underline"
+                  data-testid="toggle-auth-mode"
+                >
+                  {isLogin
+                    ? "Don't have an account? Create one"
+                    : "Already have an account? Sign in"}
+                </button>
               </div>
-
-              <Button
-                variant="outline"
-                className="w-full"
-                onClick={() => {
-                  setIsLogin(!isLogin);
-                  loginForm.reset();
-                  registerForm.reset();
-                }}
-                data-testid="button-toggle-auth"
-              >
-                {isLogin ? "Create Account" : "Sign In Instead"}
-              </Button>
             </CardContent>
           </Card>
         </div>
