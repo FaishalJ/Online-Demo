@@ -40,7 +40,6 @@ function Router() {
           <Route path="/bulk-order" component={BulkOrderPage} />
           <Route path="/wishlist" component={WishlistPage} />
           <Route path="/admin" component={Admin} />
-          <Route path="/admin-dashboard" component={AdminDashboard} />
           <Route path="/email-settings" component={EmailSettings} />
           <Route path="/profile" component={Profile} />
           <Route path="/categories" component={Categories} />

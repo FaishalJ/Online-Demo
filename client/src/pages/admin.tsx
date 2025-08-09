@@ -19,12 +19,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Product, Category, AdminStats } from "@/types";
-import { Plus, Package, ShoppingCart, AlertTriangle, TrendingUp, Edit, Trash2, Search, FileUp, Download } from "lucide-react";
+import { Plus, Package, ShoppingCart, AlertTriangle, TrendingUp, Edit, Trash2, Search, FileUp, Download, BarChart3, Users, Wrench, FileText, Building2 } from "lucide-react";
 
 export default function Admin() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState("products");
+  const [activeTab, setActiveTab] = useState("analytics");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [isProductFormOpen, setIsProductFormOpen] = useState(false);
@@ -341,13 +341,161 @@ export default function Admin() {
         <Card>
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <div className="border-b border-gray-200">
-              <TabsList className="grid w-full grid-cols-4" data-testid="admin-tabs">
+              <TabsList className="grid w-full grid-cols-6" data-testid="admin-tabs">
+                <TabsTrigger value="analytics" data-testid="tab-analytics">Analytics</TabsTrigger>
                 <TabsTrigger value="products" data-testid="tab-products">Products</TabsTrigger>
                 <TabsTrigger value="orders" data-testid="tab-orders">Orders</TabsTrigger>
-                <TabsTrigger value="users" data-testid="tab-users">Users</TabsTrigger>
-                <TabsTrigger value="categories" data-testid="tab-categories">Categories</TabsTrigger>
+                <TabsTrigger value="inventory" data-testid="tab-inventory">Inventory</TabsTrigger>
+                <TabsTrigger value="customers" data-testid="tab-customers">Customers</TabsTrigger>
+                <TabsTrigger value="quotes" data-testid="tab-quotes">Quotes</TabsTrigger>
               </TabsList>
             </div>
+
+            {/* Analytics Tab */}
+            <TabsContent value="analytics" className="p-6">
+              <div className="space-y-6">
+                <h2 className="text-xl font-semibold text-gray-900" data-testid="analytics-title">
+                  Business Analytics
+                </h2>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                  {/* Revenue Card */}
+                  <Card>
+                    <CardContent className="p-6">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm text-gray-600">Total Revenue</p>
+                          <p className="text-2xl font-bold text-gray-900">
+                            ${stats?.monthlyRevenue?.toLocaleString() || '0'}
+                          </p>
+                        </div>
+                        <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                          <TrendingUp className="text-green-600 text-xl" />
+                        </div>
+                      </div>
+                      <div className="mt-4">
+                        <span className="text-green-600 text-sm font-medium">+12.5% from last month</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Products Card */}
+                  <Card>
+                    <CardContent className="p-6">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm text-gray-600">Total Products</p>
+                          <p className="text-2xl font-bold text-gray-900">
+                            {stats?.totalProducts || 0}
+                          </p>
+                        </div>
+                        <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                          <Package className="text-blue-600 text-xl" />
+                        </div>
+                      </div>
+                      <div className="mt-4">
+                        <span className="text-blue-600 text-sm font-medium">Active inventory</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Orders Card */}
+                  <Card>
+                    <CardContent className="p-6">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm text-gray-600">Total Orders</p>
+                          <p className="text-2xl font-bold text-gray-900">
+                            {orders.length || 0}
+                          </p>
+                        </div>
+                        <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                          <ShoppingCart className="text-purple-600 text-xl" />
+                        </div>
+                      </div>
+                      <div className="mt-4">
+                        <span className="text-purple-600 text-sm font-medium">All time</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Low Stock Alert */}
+                  <Card>
+                    <CardContent className="p-6">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm text-gray-600">Low Stock Items</p>
+                          <p className="text-2xl font-bold text-gray-900">
+                            {stats?.lowStockItems || 0}
+                          </p>
+                        </div>
+                        <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
+                          <AlertTriangle className="text-red-600 text-xl" />
+                        </div>
+                      </div>
+                      <div className="mt-4">
+                        <span className="text-red-600 text-sm font-medium">Requires attention</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* Recent Orders */}
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Recent Orders</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        {orders.slice(0, 5).map((order: any) => (
+                          <div key={order.id} className="flex items-center justify-between p-4 border rounded-lg">
+                            <div>
+                              <p className="font-medium">#{order.id.slice(-8)}</p>
+                              <p className="text-sm text-gray-600">{order.user?.email || 'Unknown'}</p>
+                            </div>
+                            <div className="text-right">
+                              <p className="font-medium">${parseFloat(order.total).toFixed(2)}</p>
+                              <Badge variant="outline">{order.status}</Badge>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Top Products */}
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Top Products</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        {products.slice(0, 5).map((product: any) => (
+                          <div key={product.id} className="flex items-center justify-between p-4 border rounded-lg">
+                            <div className="flex items-center space-x-3">
+                              <img
+                                src={product.imageUrl || "https://images.unsplash.com/photo-1581092162384-8987c1d64718?ixlib=rb-4.0.3&auto=format&fit=crop&w=48&h=48"}
+                                alt={product.name}
+                                className="w-12 h-12 rounded-lg object-cover"
+                              />
+                              <div>
+                                <p className="font-medium">{product.name}</p>
+                                <p className="text-sm text-gray-600">{product.brand}</p>
+                              </div>
+                            </div>
+                            <div className="text-right">
+                              <p className="font-medium">${parseFloat(product.price).toFixed(2)}</p>
+                              <p className="text-sm text-gray-600">Stock: {product.stockQuantity || 0}</p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
+            </TabsContent>
 
             {/* Products Management Tab */}
             <TabsContent value="products" className="p-6">
@@ -641,23 +789,45 @@ export default function Admin() {
               </div>
             </TabsContent>
 
-            {/* Users Tab */}
-            <TabsContent value="users" className="p-6">
-              <h2 className="text-xl font-semibold text-gray-900 mb-6" data-testid="users-management-title">
-                User Management
+            {/* Inventory Tab */}
+            <TabsContent value="inventory" className="p-6">
+              <h2 className="text-xl font-semibold text-gray-900 mb-6" data-testid="inventory-management-title">
+                Inventory Management
               </h2>
-              <div className="text-center py-12" data-testid="users-placeholder">
-                <p className="text-gray-500">User management functionality coming soon</p>
+              <div className="text-center py-12" data-testid="inventory-placeholder">
+                <div className="flex flex-col items-center space-y-4">
+                  <Building2 className="h-16 w-16 text-gray-400" />
+                  <p className="text-gray-500">Advanced inventory tracking and management features</p>
+                  <p className="text-sm text-gray-400">Stock levels, reorder points, supplier management</p>
+                </div>
               </div>
             </TabsContent>
 
-            {/* Categories Tab */}
-            <TabsContent value="categories" className="p-6">
-              <h2 className="text-xl font-semibold text-gray-900 mb-6" data-testid="categories-management-title">
-                Category Management
+            {/* Customers Tab */}
+            <TabsContent value="customers" className="p-6">
+              <h2 className="text-xl font-semibold text-gray-900 mb-6" data-testid="customers-management-title">
+                Customer Management
               </h2>
-              <div className="text-center py-12" data-testid="categories-placeholder">
-                <p className="text-gray-500">Category management functionality coming soon</p>
+              <div className="text-center py-12" data-testid="customers-placeholder">
+                <div className="flex flex-col items-center space-y-4">
+                  <Users className="h-16 w-16 text-gray-400" />
+                  <p className="text-gray-500">Customer relationship management system</p>
+                  <p className="text-sm text-gray-400">Customer profiles, service history, communication logs</p>
+                </div>
+              </div>
+            </TabsContent>
+
+            {/* Quotes Tab */}
+            <TabsContent value="quotes" className="p-6">
+              <h2 className="text-xl font-semibold text-gray-900 mb-6" data-testid="quotes-management-title">
+                Quote Management
+              </h2>
+              <div className="text-center py-12" data-testid="quotes-placeholder">
+                <div className="flex flex-col items-center space-y-4">
+                  <FileText className="h-16 w-16 text-gray-400" />
+                  <p className="text-gray-500">Professional quote generation and management</p>
+                  <p className="text-sm text-gray-400">Project quotes, pricing templates, customer proposals</p>
+                </div>
               </div>
             </TabsContent>
           </Tabs>
