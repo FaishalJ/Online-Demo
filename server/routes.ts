@@ -22,6 +22,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
   setupAuth(app);
 
   // Auth routes are handled by setupAuth() in auth.ts
+  
+  // Admin user management route (for promoting users to admin)
+  app.post('/api/admin/promote-user', requireAdmin, async (req: any, res) => {
+    try {
+      const { email } = req.body;
+      
+      if (!email) {
+        return res.status(400).json({ message: "Email is required" });
+      }
+      
+      const user = await storage.getUserByEmail(email);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      const updatedUser = await storage.updateUserRole(user.id, 'admin');
+      
+      res.json({ 
+        message: `User ${email} has been promoted to admin`,
+        user: {
+          id: updatedUser?.id,
+          email: updatedUser?.email,
+          role: updatedUser?.role
+        }
+      });
+    } catch (error) {
+      console.error("Error promoting user:", error);
+      res.status(500).json({ message: "Failed to promote user" });
+    }
+  });
 
   // Category routes
   app.get('/api/categories', async (req, res) => {
