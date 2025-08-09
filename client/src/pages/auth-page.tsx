@@ -44,6 +44,7 @@ export default function AuthPage() {
       firstName: "",
       lastName: "",
     },
+    mode: "onBlur",
   });
 
   const loginMutation = useMutation({
@@ -221,7 +222,12 @@ export default function AuthPage() {
                               <Input
                                 placeholder="John"
                                 data-testid="input-register-firstname"
-                                {...field}
+                                value={field.value || ""}
+                                onChange={field.onChange}
+                                onBlur={field.onBlur}
+                                name={field.name}
+                                ref={field.ref}
+                                disabled={field.disabled}
                               />
                             </FormControl>
                             <FormMessage />
@@ -238,7 +244,12 @@ export default function AuthPage() {
                               <Input
                                 placeholder="Doe"
                                 data-testid="input-register-lastname"
-                                {...field}
+                                value={field.value || ""}
+                                onChange={field.onChange}
+                                onBlur={field.onBlur}
+                                name={field.name}
+                                ref={field.ref}
+                                disabled={field.disabled}
                               />
                             </FormControl>
                             <FormMessage />
@@ -257,7 +268,12 @@ export default function AuthPage() {
                               placeholder="your@email.com"
                               type="email"
                               data-testid="input-register-email"
-                              {...field}
+                              value={field.value || ""}
+                              onChange={field.onChange}
+                              onBlur={field.onBlur}
+                              name={field.name}
+                              ref={field.ref}
+                              disabled={field.disabled}
                             />
                           </FormControl>
                           <FormMessage />
@@ -275,7 +291,12 @@ export default function AuthPage() {
                               placeholder="••••••••"
                               type="password"
                               data-testid="input-register-password"
-                              {...field}
+                              value={field.value || ""}
+                              onChange={field.onChange}
+                              onBlur={field.onBlur}
+                              name={field.name}
+                              ref={field.ref}
+                              disabled={field.disabled}
                             />
                           </FormControl>
                           <FormMessage />
@@ -293,7 +314,12 @@ export default function AuthPage() {
                               placeholder="••••••••"
                               type="password"
                               data-testid="input-register-confirm-password"
-                              {...field}
+                              value={field.value || ""}
+                              onChange={field.onChange}
+                              onBlur={field.onBlur}
+                              name={field.name}
+                              ref={field.ref}
+                              disabled={field.disabled}
                             />
                           </FormControl>
                           <FormMessage />
