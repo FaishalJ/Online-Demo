@@ -19,7 +19,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Product, Category, AdminStats } from "@/types";
-import { Plus, Package, ShoppingCart, AlertTriangle, TrendingUp, Edit, Trash2, Search, FileUp, Download, BarChart3, Users, Wrench, FileText, Building2 } from "lucide-react";
+import { Plus, Package, ShoppingCart, AlertTriangle, TrendingUp, Edit, Trash2, Search, FileUp, Download, BarChart3, Users, Wrench, FileText, Building2, Mail, Clipboard, UserCheck, Phone, MapPin, Calendar, Star, MessageSquare } from "lucide-react";
 
 export default function Admin() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
@@ -341,13 +341,14 @@ export default function Admin() {
         <Card>
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <div className="border-b border-gray-200">
-              <TabsList className="grid w-full grid-cols-6" data-testid="admin-tabs">
+              <TabsList className="grid w-full grid-cols-7" data-testid="admin-tabs">
                 <TabsTrigger value="analytics" data-testid="tab-analytics">Analytics</TabsTrigger>
                 <TabsTrigger value="products" data-testid="tab-products">Products</TabsTrigger>
                 <TabsTrigger value="orders" data-testid="tab-orders">Orders</TabsTrigger>
                 <TabsTrigger value="inventory" data-testid="tab-inventory">Inventory</TabsTrigger>
                 <TabsTrigger value="customers" data-testid="tab-customers">Customers</TabsTrigger>
                 <TabsTrigger value="quotes" data-testid="tab-quotes">Quotes</TabsTrigger>
+                <TabsTrigger value="email" data-testid="tab-email">Email</TabsTrigger>
               </TabsList>
             </div>
 
@@ -791,29 +792,341 @@ export default function Admin() {
 
             {/* Inventory Tab */}
             <TabsContent value="inventory" className="p-6">
-              <h2 className="text-xl font-semibold text-gray-900 mb-6" data-testid="inventory-management-title">
-                Inventory Management
-              </h2>
-              <div className="text-center py-12" data-testid="inventory-placeholder">
-                <div className="flex flex-col items-center space-y-4">
-                  <Building2 className="h-16 w-16 text-gray-400" />
-                  <p className="text-gray-500">Advanced inventory tracking and management features</p>
-                  <p className="text-sm text-gray-400">Stock levels, reorder points, supplier management</p>
+              <div className="space-y-6">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-xl font-semibold text-gray-900" data-testid="inventory-management-title">
+                    Inventory Management
+                  </h2>
+                  <div className="flex space-x-2">
+                    <Button variant="outline" size="sm" data-testid="button-export-inventory">
+                      <Download className="h-4 w-4 mr-2" />
+                      Export Report
+                    </Button>
+                    <Button variant="default" size="sm" data-testid="button-bulk-update-inventory">
+                      <Clipboard className="h-4 w-4 mr-2" />
+                      Bulk Update
+                    </Button>
+                  </div>
                 </div>
+
+                {/* Inventory Summary Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <Card>
+                    <CardContent className="p-6">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm text-gray-600">Total Items</p>
+                          <p className="text-2xl font-bold text-gray-900">{products.length}</p>
+                        </div>
+                        <Package className="h-8 w-8 text-blue-600" />
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardContent className="p-6">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm text-gray-600">Low Stock Alerts</p>
+                          <p className="text-2xl font-bold text-red-600">{stats?.lowStockItems || 0}</p>
+                        </div>
+                        <AlertTriangle className="h-8 w-8 text-red-600" />
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardContent className="p-6">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm text-gray-600">Total Value</p>
+                          <p className="text-2xl font-bold text-green-600">
+                            ${products.reduce((sum, p) => sum + (parseFloat(p.price) * (p.stockQuantity || 0)), 0).toLocaleString()}
+                          </p>
+                        </div>
+                        <TrendingUp className="h-8 w-8 text-green-600" />
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Inventory Table */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Inventory Status</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="overflow-x-auto">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Product</TableHead>
+                            <TableHead>Brand</TableHead>
+                            <TableHead>Category</TableHead>
+                            <TableHead>Stock</TableHead>
+                            <TableHead>Unit Price</TableHead>
+                            <TableHead>Total Value</TableHead>
+                            <TableHead>Status</TableHead>
+                            <TableHead>Actions</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {products.map((product) => {
+                            const stock = product.stockQuantity || 0;
+                            const isLowStock = stock < 10;
+                            const totalValue = parseFloat(product.price) * stock;
+                            
+                            return (
+                              <TableRow key={product.id}>
+                                <TableCell>
+                                  <div className="flex items-center space-x-3">
+                                    <img
+                                      src={product.imageUrl || "https://images.unsplash.com/photo-1581092162384-8987c1d64718?ixlib=rb-4.0.3&auto=format&fit=crop&w=40&h=40"}
+                                      alt={product.name}
+                                      className="w-10 h-10 rounded-lg object-cover"
+                                    />
+                                    <div>
+                                      <p className="font-medium text-sm">{product.name}</p>
+                                      <p className="text-xs text-gray-500">{product.id.slice(-8)}</p>
+                                    </div>
+                                  </div>
+                                </TableCell>
+                                <TableCell>{product.brand || 'N/A'}</TableCell>
+                                <TableCell>{product.categoryId}</TableCell>
+                                <TableCell>
+                                  <div className="flex items-center space-x-2">
+                                    <span className={`font-medium ${isLowStock ? 'text-red-600' : 'text-gray-900'}`}>
+                                      {stock}
+                                    </span>
+                                    {isLowStock && <AlertTriangle className="h-4 w-4 text-red-600" />}
+                                  </div>
+                                </TableCell>
+                                <TableCell>${parseFloat(product.price).toFixed(2)}</TableCell>
+                                <TableCell className="font-medium">${totalValue.toFixed(2)}</TableCell>
+                                <TableCell>
+                                  <Badge variant={isLowStock ? "destructive" : stock > 50 ? "default" : "secondary"}>
+                                    {isLowStock ? "Low Stock" : stock > 50 ? "In Stock" : "Limited"}
+                                  </Badge>
+                                </TableCell>
+                                <TableCell>
+                                  <Button variant="ghost" size="sm" data-testid={`button-reorder-${product.id}`}>
+                                    <Plus className="h-4 w-4" />
+                                  </Button>
+                                </TableCell>
+                              </TableRow>
+                            );
+                          })}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  </CardContent>
+                </Card>
               </div>
             </TabsContent>
 
             {/* Customers Tab */}
             <TabsContent value="customers" className="p-6">
-              <h2 className="text-xl font-semibold text-gray-900 mb-6" data-testid="customers-management-title">
-                Customer Management
-              </h2>
-              <div className="text-center py-12" data-testid="customers-placeholder">
-                <div className="flex flex-col items-center space-y-4">
-                  <Users className="h-16 w-16 text-gray-400" />
-                  <p className="text-gray-500">Customer relationship management system</p>
-                  <p className="text-sm text-gray-400">Customer profiles, service history, communication logs</p>
+              <div className="space-y-6">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-xl font-semibold text-gray-900" data-testid="customers-management-title">
+                    Customer Management
+                  </h2>
+                  <div className="flex space-x-2">
+                    <Button variant="outline" size="sm" data-testid="button-export-customers">
+                      <Download className="h-4 w-4 mr-2" />
+                      Export List
+                    </Button>
+                    <Button variant="default" size="sm" data-testid="button-add-customer">
+                      <UserCheck className="h-4 w-4 mr-2" />
+                      Add Customer
+                    </Button>
+                  </div>
                 </div>
+
+                {/* Customer Summary Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                  <Card>
+                    <CardContent className="p-6">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm text-gray-600">Total Customers</p>
+                          <p className="text-2xl font-bold text-gray-900">
+                            {Array.from(new Set(orders.map(order => order.userId))).length}
+                          </p>
+                        </div>
+                        <Users className="h-8 w-8 text-blue-600" />
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardContent className="p-6">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm text-gray-600">Active This Month</p>
+                          <p className="text-2xl font-bold text-green-600">
+                            {Array.from(new Set(orders.filter(order => {
+                              const orderDate = new Date(order.createdAt);
+                              const now = new Date();
+                              return orderDate.getMonth() === now.getMonth() && orderDate.getFullYear() === now.getFullYear();
+                            }).map(order => order.userId))).length}
+                          </p>
+                        </div>
+                        <UserCheck className="h-8 w-8 text-green-600" />
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardContent className="p-6">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm text-gray-600">Avg Order Value</p>
+                          <p className="text-2xl font-bold text-purple-600">
+                            ${orders.length > 0 ? (orders.reduce((sum, order) => sum + parseFloat(order.total), 0) / orders.length).toFixed(0) : '0'}
+                          </p>
+                        </div>
+                        <TrendingUp className="h-8 w-8 text-purple-600" />
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardContent className="p-6">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm text-gray-600">Repeat Customers</p>
+                          <p className="text-2xl font-bold text-orange-600">
+                            {(() => {
+                              const customerOrderCounts = {};
+                              orders.forEach(order => {
+                                customerOrderCounts[order.userId] = (customerOrderCounts[order.userId] || 0) + 1;
+                              });
+                              return Object.values(customerOrderCounts).filter(count => count > 1).length;
+                            })()}
+                          </p>
+                        </div>
+                        <Star className="h-8 w-8 text-orange-600" />
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Customer Table */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Customer Directory</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="overflow-x-auto">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Customer</TableHead>
+                            <TableHead>Contact</TableHead>
+                            <TableHead>Total Orders</TableHead>
+                            <TableHead>Total Spent</TableHead>
+                            <TableHead>Last Order</TableHead>
+                            <TableHead>Status</TableHead>
+                            <TableHead>Actions</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {(() => {
+                            // Group orders by customer
+                            const customerData = {};
+                            orders.forEach(order => {
+                              if (!customerData[order.userId]) {
+                                customerData[order.userId] = {
+                                  userId: order.userId,
+                                  email: order.user?.email || 'Unknown',
+                                  firstName: order.user?.firstName || '',
+                                  lastName: order.user?.lastName || '',
+                                  orders: [],
+                                  totalSpent: 0
+                                };
+                              }
+                              customerData[order.userId].orders.push(order);
+                              customerData[order.userId].totalSpent += parseFloat(order.total);
+                            });
+                            
+                            return Object.values(customerData).map((customer: any) => {
+                              const lastOrder = customer.orders.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
+                              const isActive = customer.orders.some(order => {
+                                const orderDate = new Date(order.createdAt);
+                                const thirtyDaysAgo = new Date();
+                                thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+                                return orderDate > thirtyDaysAgo;
+                              });
+                              
+                              return (
+                                <TableRow key={customer.userId}>
+                                  <TableCell>
+                                    <div className="flex items-center space-x-3">
+                                      <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-white font-semibold">
+                                        {customer.firstName?.[0] || customer.email[0].toUpperCase()}
+                                      </div>
+                                      <div>
+                                        <p className="font-medium">
+                                          {customer.firstName || customer.lastName ? 
+                                            `${customer.firstName || ''} ${customer.lastName || ''}`.trim() : 
+                                            'Anonymous User'
+                                          }
+                                        </p>
+                                        <p className="text-sm text-gray-500">{customer.email}</p>
+                                      </div>
+                                    </div>
+                                  </TableCell>
+                                  <TableCell>
+                                    <div className="space-y-1">
+                                      <div className="flex items-center space-x-1 text-sm text-gray-600">
+                                        <Mail className="h-3 w-3" />
+                                        <span>{customer.email}</span>
+                                      </div>
+                                      <div className="flex items-center space-x-1 text-sm text-gray-600">
+                                        <Phone className="h-3 w-3" />
+                                        <span>Not provided</span>
+                                      </div>
+                                    </div>
+                                  </TableCell>
+                                  <TableCell>
+                                    <span className="font-medium">{customer.orders.length}</span>
+                                  </TableCell>
+                                  <TableCell>
+                                    <span className="font-medium text-green-600">
+                                      ${customer.totalSpent.toFixed(2)}
+                                    </span>
+                                  </TableCell>
+                                  <TableCell>
+                                    <div className="text-sm">
+                                      <p>{new Date(lastOrder.createdAt).toLocaleDateString()}</p>
+                                      <p className="text-gray-500">${parseFloat(lastOrder.total).toFixed(2)}</p>
+                                    </div>
+                                  </TableCell>
+                                  <TableCell>
+                                    <Badge variant={isActive ? "default" : "secondary"}>
+                                      {isActive ? "Active" : "Inactive"}
+                                    </Badge>
+                                  </TableCell>
+                                  <TableCell>
+                                    <div className="flex space-x-1">
+                                      <Button variant="ghost" size="sm" data-testid={`button-message-${customer.userId}`}>
+                                        <MessageSquare className="h-4 w-4" />
+                                      </Button>
+                                      <Button variant="ghost" size="sm" data-testid={`button-view-customer-${customer.userId}`}>
+                                        <Users className="h-4 w-4" />
+                                      </Button>
+                                    </div>
+                                  </TableCell>
+                                </TableRow>
+                              );
+                            });
+                          })()}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  </CardContent>
+                </Card>
               </div>
             </TabsContent>
 
@@ -827,6 +1140,129 @@ export default function Admin() {
                   <FileText className="h-16 w-16 text-gray-400" />
                   <p className="text-gray-500">Professional quote generation and management</p>
                   <p className="text-sm text-gray-400">Project quotes, pricing templates, customer proposals</p>
+                </div>
+              </div>
+            </TabsContent>
+
+            {/* Email Tab */}
+            <TabsContent value="email" className="p-6">
+              <div className="space-y-6">
+                <h2 className="text-xl font-semibold text-gray-900" data-testid="email-management-title">
+                  Email System Management
+                </h2>
+                
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* Email Testing */}
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Mail className="h-5 w-5" />
+                        Test Email System
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Test Email Address
+                        </label>
+                        <Input
+                          type="email"
+                          placeholder="test@example.com"
+                          className="w-full"
+                          data-testid="input-test-email"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Email Type
+                        </label>
+                        <Select>
+                          <SelectTrigger data-testid="select-email-type">
+                            <SelectValue placeholder="Select email type" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="order-confirmation">Order Confirmation</SelectItem>
+                            <SelectItem value="low-stock-alert">Low Stock Alert</SelectItem>
+                            <SelectItem value="welcome">Welcome Email</SelectItem>
+                            <SelectItem value="order-status">Order Status Update</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <Button className="w-full" data-testid="button-send-test-email">
+                        <Mail className="h-4 w-4 mr-2" />
+                        Send Test Email
+                      </Button>
+                    </CardContent>
+                  </Card>
+
+                  {/* Email Statistics */}
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <BarChart3 className="h-5 w-5" />
+                        Email Statistics
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="text-center p-4 bg-green-50 rounded-lg">
+                          <p className="text-2xl font-bold text-green-600">156</p>
+                          <p className="text-sm text-gray-600">Emails Sent Today</p>
+                        </div>
+                        <div className="text-center p-4 bg-blue-50 rounded-lg">
+                          <p className="text-2xl font-bold text-blue-600">98.2%</p>
+                          <p className="text-sm text-gray-600">Delivery Rate</p>
+                        </div>
+                        <div className="text-center p-4 bg-purple-50 rounded-lg">
+                          <p className="text-2xl font-bold text-purple-600">45%</p>
+                          <p className="text-sm text-gray-600">Open Rate</p>
+                        </div>
+                        <div className="text-center p-4 bg-orange-50 rounded-lg">
+                          <p className="text-2xl font-bold text-orange-600">12</p>
+                          <p className="text-sm text-gray-600">Failed Deliveries</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Email Templates */}
+                  <Card className="lg:col-span-2">
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <FileText className="h-5 w-5" />
+                        Email Templates
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        {[
+                          { name: "Order Confirmation", status: "Active", lastModified: "2 days ago" },
+                          { name: "Low Stock Alert", status: "Active", lastModified: "1 week ago" },
+                          { name: "Welcome Email", status: "Active", lastModified: "3 days ago" },
+                          { name: "Order Status Update", status: "Active", lastModified: "5 days ago" },
+                          { name: "Bulk Order Notification", status: "Active", lastModified: "1 week ago" }
+                        ].map((template, index) => (
+                          <div key={index} className="flex items-center justify-between p-4 border rounded-lg">
+                            <div className="flex items-center space-x-3">
+                              <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                                <Mail className="h-5 w-5 text-blue-600" />
+                              </div>
+                              <div>
+                                <p className="font-medium">{template.name}</p>
+                                <p className="text-sm text-gray-500">Last modified {template.lastModified}</p>
+                              </div>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              <Badge variant="default">{template.status}</Badge>
+                              <Button variant="ghost" size="sm" data-testid={`button-edit-template-${index}`}>
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
                 </div>
               </div>
             </TabsContent>
