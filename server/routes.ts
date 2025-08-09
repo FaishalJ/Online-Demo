@@ -148,6 +148,157 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update order status
+  app.put('/api/orders/:id/status', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (user?.role !== 'admin') {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { status } = req.body;
+      const validStatuses = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
+      
+      if (!status || !validStatuses.includes(status)) {
+        return res.status(400).json({ message: "Invalid status. Must be one of: " + validStatuses.join(', ') });
+      }
+
+      await storage.updateOrderStatus(req.params.id, status);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error updating order status:", error);
+      res.status(500).json({ message: "Failed to update order status" });
+    }
+  });
+
+  // Bulk product import/export routes
+  app.post('/api/products/bulk-import', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (user?.role !== 'admin') {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const { csvContent } = req.body;
+      if (!csvContent) {
+        return res.status(400).json({ message: "CSV content is required" });
+      }
+
+      // Parse CSV content
+      const lines = csvContent.trim().split('\n');
+      const header = lines[0].split(',').map((h: string) => h.replace(/"/g, '').trim());
+      
+      const expectedHeaders = ['name', 'sku', 'price', 'categoryId', 'brand', 'stockQuantity', 'description'];
+      const isValidFormat = expectedHeaders.every(h => header.includes(h));
+      
+      if (!isValidFormat) {
+        return res.status(400).json({ 
+          message: "Invalid CSV format", 
+          expected: expectedHeaders,
+          received: header 
+        });
+      }
+
+      let processed = 0;
+      const errors: string[] = [];
+
+      // Process each row (skip header)
+      for (let i = 1; i < lines.length; i++) {
+        const line = lines[i];
+        if (!line.trim()) continue;
+
+        try {
+          // Simple CSV parsing (handles quotes)
+          const values = line.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || [];
+          const cleanValues = values.map(v => v.replace(/^"|"$/g, '').trim());
+
+          if (cleanValues.length < expectedHeaders.length) {
+            errors.push(`Row ${i + 1}: Insufficient columns`);
+            continue;
+          }
+
+          const productData = {
+            name: cleanValues[0],
+            sku: cleanValues[1],
+            price: cleanValues[2],
+            categoryId: cleanValues[3],
+            brand: cleanValues[4] || null,
+            stockQuantity: parseInt(cleanValues[5]) || 0,
+            description: cleanValues[6] || null,
+            isActive: true,
+          };
+
+          // Validate required fields
+          if (!productData.name || !productData.sku || !productData.price) {
+            errors.push(`Row ${i + 1}: Missing required fields (name, sku, price)`);
+            continue;
+          }
+
+          // Check if SKU already exists
+          const existingProducts = await storage.getProducts({});
+          const existingSku = existingProducts.find(p => p.sku === productData.sku);
+          if (existingSku) {
+            errors.push(`Row ${i + 1}: SKU '${productData.sku}' already exists`);
+            continue;
+          }
+
+          await storage.createProduct(productData);
+          processed++;
+        } catch (error) {
+          errors.push(`Row ${i + 1}: ${error instanceof Error ? error.message : 'Processing error'}`);
+        }
+      }
+
+      res.json({
+        success: processed > 0,
+        message: `Import completed. ${processed} products created.`,
+        processed,
+        errors: errors.slice(0, 10) // Limit to first 10 errors
+      });
+    } catch (error) {
+      console.error("Error importing products:", error);
+      res.status(500).json({ message: "Failed to import products" });
+    }
+  });
+
+  app.get('/api/products/export', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.user.claims.sub);
+      if (user?.role !== 'admin') {
+        return res.status(403).json({ message: "Admin access required" });
+      }
+
+      const products = await storage.getProducts({});
+      
+      // Create CSV content
+      const headers = ['name', 'sku', 'price', 'categoryId', 'brand', 'stockQuantity', 'description'];
+      const csvLines = [headers.join(',')];
+
+      products.forEach(product => {
+        const row = [
+          `"${product.name || ''}"`,
+          `"${product.sku || ''}"`,
+          `"${product.price || ''}"`,
+          `"${product.categoryId || ''}"`,
+          `"${product.brand || ''}"`,
+          `"${product.stockQuantity || 0}"`,
+          `"${product.description || ''}"`
+        ];
+        csvLines.push(row.join(','));
+      });
+
+      const csvContent = csvLines.join('\n');
+
+      res.json({
+        csv: csvContent,
+        count: products.length
+      });
+    } catch (error) {
+      console.error("Error exporting products:", error);
+      res.status(500).json({ message: "Failed to export products" });
+    }
+  });
+
   // Cart routes
   app.get('/api/cart', isAuthenticated, async (req: any, res) => {
     try {

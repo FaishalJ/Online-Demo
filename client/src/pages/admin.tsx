@@ -7,6 +7,8 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import Navbar from "@/components/layout/navbar";
 import Footer from "@/components/layout/footer";
 import ProductForm from "@/components/admin/product-form";
+import OrderDetailsDialog from "@/components/admin/order-details-dialog";
+import BulkProductManager from "@/components/admin/bulk-product-manager";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -17,7 +19,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Product, Category, AdminStats } from "@/types";
-import { Plus, Package, ShoppingCart, AlertTriangle, TrendingUp, Edit, Trash2, Search } from "lucide-react";
+import { Plus, Package, ShoppingCart, AlertTriangle, TrendingUp, Edit, Trash2, Search, FileUp, Download } from "lucide-react";
 
 export default function Admin() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
@@ -27,6 +29,9 @@ export default function Admin() {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [isProductFormOpen, setIsProductFormOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [selectedOrder, setSelectedOrder] = useState<any>(null);
+  const [isOrderDetailsOpen, setIsOrderDetailsOpen] = useState(false);
+  const [isBulkManagerOpen, setIsBulkManagerOpen] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -70,11 +75,12 @@ export default function Admin() {
     enabled: isAuthenticated && user?.role === 'admin',
   });
 
-  const { data: orders = [], isLoading: ordersLoading } = useQuery({
+  const { data: orders = [], isLoading: ordersLoading } = useQuery<any[]>({
     queryKey: ["/api/orders"],
     enabled: isAuthenticated && user?.role === 'admin',
   });
 
+  // Delete product mutation
   const deleteProductMutation = useMutation({
     mutationFn: async (productId: string) => {
       await apiRequest("DELETE", `/api/products/${productId}`);
@@ -84,7 +90,7 @@ export default function Admin() {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
       toast({
         title: "Product deleted",
-        description: "Product has been successfully deleted.",
+        description: "Product has been deleted successfully.",
       });
     },
     onError: (error) => {
@@ -99,9 +105,44 @@ export default function Admin() {
         }, 500);
         return;
       }
+      
       toast({
         title: "Error",
         description: "Failed to delete product. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Update order status mutation
+  const updateOrderStatusMutation = useMutation({
+    mutationFn: async ({ orderId, status }: { orderId: string; status: string }) => {
+      await apiRequest("PUT", `/api/orders/${orderId}/status`, { status });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/orders"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
+      toast({
+        title: "Order updated",
+        description: "Order status has been updated successfully.",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      
+      toast({
+        title: "Error",
+        description: "Failed to update order status. Please try again.",
         variant: "destructive",
       });
     },
@@ -147,6 +188,28 @@ export default function Admin() {
   const handleDeleteProduct = (productId: string) => {
     if (window.confirm("Are you sure you want to delete this product?")) {
       deleteProductMutation.mutate(productId);
+    }
+  };
+
+  const handleViewOrder = (order: any) => {
+    setSelectedOrder(order);
+    setIsOrderDetailsOpen(true);
+  };
+
+  const handleUpdateOrderStatus = (order: any) => {
+    const newStatus = prompt(`Update status for order #${order.id.slice(-8)}?\n\nCurrent: ${order.status}\n\nEnter new status (pending, processing, shipped, delivered, cancelled):`);
+    
+    if (newStatus && ['pending', 'processing', 'shipped', 'delivered', 'cancelled'].includes(newStatus.toLowerCase())) {
+      updateOrderStatusMutation.mutate({ 
+        orderId: order.id, 
+        status: newStatus.toLowerCase() 
+      });
+    } else if (newStatus) {
+      toast({
+        title: "Invalid Status",
+        description: "Please enter a valid status: pending, processing, shipped, delivered, or cancelled",
+        variant: "destructive",
+      });
     }
   };
 
@@ -317,6 +380,15 @@ export default function Admin() {
                       ))}
                     </SelectContent>
                   </Select>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => setIsBulkManagerOpen(true)}
+                    data-testid="button-bulk-actions"
+                  >
+                    <FileUp className="mr-2 h-4 w-4" />
+                    Bulk Actions
+                  </Button>
                 </div>
               </div>
 
@@ -435,11 +507,137 @@ export default function Admin() {
 
             {/* Orders Tab */}
             <TabsContent value="orders" className="p-6">
-              <h2 className="text-xl font-semibold text-gray-900 mb-6" data-testid="orders-management-title">
-                Order Management
-              </h2>
-              <div className="text-center py-12" data-testid="orders-placeholder">
-                <p className="text-gray-500">Order management functionality coming soon</p>
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-xl font-semibold text-gray-900" data-testid="orders-management-title">
+                  Order Management
+                </h2>
+                <div className="flex items-center space-x-4">
+                  <Select defaultValue="all">
+                    <SelectTrigger className="w-48" data-testid="select-order-status">
+                      <SelectValue placeholder="Filter by Status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Orders</SelectItem>
+                      <SelectItem value="pending">Pending</SelectItem>
+                      <SelectItem value="processing">Processing</SelectItem>
+                      <SelectItem value="shipped">Shipped</SelectItem>
+                      <SelectItem value="delivered">Delivered</SelectItem>
+                      <SelectItem value="cancelled">Cancelled</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <Table data-testid="orders-table">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Order ID</TableHead>
+                      <TableHead>Customer</TableHead>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Items</TableHead>
+                      <TableHead>Total</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {ordersLoading ? (
+                      Array(5).fill(0).map((_, i) => (
+                        <TableRow key={i}>
+                          <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                          <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                          <TableCell><Skeleton className="h-4 w-20" /></TableCell>
+                          <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+                          <TableCell><Skeleton className="h-4 w-20" /></TableCell>
+                          <TableCell><Skeleton className="h-6 w-20 rounded-full" /></TableCell>
+                          <TableCell>
+                            <div className="flex space-x-2">
+                              <Skeleton className="h-8 w-8" />
+                              <Skeleton className="h-8 w-8" />
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    ) : orders.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={7} className="text-center py-8" data-testid="no-orders">
+                          <p className="text-gray-500">No orders found</p>
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      orders.map((order: any) => (
+                        <TableRow key={order.id} data-testid={`order-row-${order.id}`}>
+                          <TableCell>
+                            <span className="font-mono text-sm font-medium">
+                              #{order.id.slice(-8)}
+                            </span>
+                          </TableCell>
+                          <TableCell>
+                            <div>
+                              <p className="font-medium">{order.user?.email || 'Unknown'}</p>
+                              <p className="text-sm text-gray-500">Customer</p>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div>
+                              <p className="text-sm">
+                                {new Date(order.createdAt).toLocaleDateString()}
+                              </p>
+                              <p className="text-xs text-gray-500">
+                                {new Date(order.createdAt).toLocaleTimeString()}
+                              </p>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <span className="text-sm">
+                              {order.orderItems?.length || 0} items
+                            </span>
+                          </TableCell>
+                          <TableCell>
+                            <span className="font-medium">
+                              ${typeof order.total === 'string' ? parseFloat(order.total).toFixed(2) : order.total?.toFixed(2)}
+                            </span>
+                          </TableCell>
+                          <TableCell>
+                            <Badge 
+                              variant={
+                                order.status === 'delivered' ? 'default' :
+                                order.status === 'shipped' ? 'secondary' :
+                                order.status === 'processing' ? 'outline' :
+                                order.status === 'cancelled' ? 'destructive' :
+                                'outline'
+                              }
+                              data-testid={`order-status-${order.id}`}
+                            >
+                              {order.status || 'pending'}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex space-x-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleViewOrder(order)}
+                                data-testid={`button-view-order-${order.id}`}
+                              >
+                                View
+                              </Button>
+                              <Button
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => handleUpdateOrderStatus(order)}
+                                data-testid={`button-update-order-${order.id}`}
+                              >
+                                Update
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
               </div>
             </TabsContent>
 
@@ -465,6 +663,22 @@ export default function Admin() {
           </Tabs>
         </Card>
       </div>
+
+      {/* Order Details Dialog */}
+      <OrderDetailsDialog
+        order={selectedOrder}
+        isOpen={isOrderDetailsOpen}
+        onClose={() => {
+          setIsOrderDetailsOpen(false);
+          setSelectedOrder(null);
+        }}
+      />
+
+      {/* Bulk Product Manager Dialog */}
+      <BulkProductManager
+        isOpen={isBulkManagerOpen}
+        onClose={() => setIsBulkManagerOpen(false)}
+      />
 
       <Footer />
     </div>
