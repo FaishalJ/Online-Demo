@@ -182,7 +182,7 @@ export function setupAuth(app: Express) {
           console.error('Session destruction error:', err);
         }
         res.clearCookie('connect.sid'); // Clear the session cookie
-        res.redirect("/auth"); // Redirect to auth page instead of home
+        res.redirect("/"); // Redirect to home page
       });
     });
   });
