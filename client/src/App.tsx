@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
+import AuthPage from "@/pages/auth-page";
 import Home from "@/pages/home";
 import Products from "@/pages/products";
 import ProductDetail from "@/pages/product-detail";
@@ -14,7 +15,6 @@ import Admin from "@/pages/admin";
 import ComparisonPage from "@/pages/comparison";
 import BulkOrderPage from "@/pages/bulk-order";
 import WishlistPage from "@/pages/wishlist-page";
-
 import EmailSettings from "@/pages/email-settings";
 import Profile from "@/pages/profile";
 import Categories from "@/pages/categories";
@@ -26,8 +26,17 @@ function Router() {
 
   return (
     <Switch>
-      {isLoading || !isAuthenticated ? (
-        <Route path="/" component={Landing} />
+      {isLoading ? (
+        <Route path="/" component={() => (
+          <div className="min-h-screen flex items-center justify-center">
+            <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+          </div>
+        )} />
+      ) : !isAuthenticated ? (
+        <>
+          <Route path="/" component={Landing} />
+          <Route path="/auth" component={AuthPage} />
+        </>
       ) : (
         <>
           <Route path="/" component={Home} />
@@ -43,6 +52,7 @@ function Router() {
           <Route path="/email-settings" component={EmailSettings} />
           <Route path="/profile" component={Profile} />
           <Route path="/categories" component={Categories} />
+          <Route path="/auth" component={AuthPage} />
         </>
       )}
       <Route component={NotFound} />

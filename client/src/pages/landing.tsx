@@ -5,6 +5,7 @@ import { downloadCatalog } from "@/lib/downloadUtils";
 import Navbar from "@/components/layout/navbar";
 import Footer from "@/components/layout/footer";
 import { ShoppingCart, Wrench, Settings, Award } from "lucide-react";
+import { Link } from "wouter";
 
 export default function Landing() {
   return (
@@ -32,14 +33,15 @@ export default function Landing() {
               Trusted by contractors and facilities managers nationwide. Find everything you need for commercial and residential HVAC systems.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 px-4 sm:px-0">
-              <Button 
-                size="lg" 
-                className="bg-accent hover:bg-yellow-600 text-white font-semibold w-full sm:w-auto px-6 sm:px-8 py-3 text-base sm:text-lg"
-                onClick={() => window.location.href = "/api/login"}
-                data-testid="button-login"
-              >
-                Sign In to Browse Products
-              </Button>
+              <Link href="/auth">
+                <Button 
+                  size="lg" 
+                  className="bg-accent hover:bg-yellow-600 text-white font-semibold w-full sm:w-auto px-6 sm:px-8 py-3 text-base sm:text-lg"
+                  data-testid="button-login"
+                >
+                  Sign In to Browse Products
+                </Button>
+              </Link>
               <Button 
                 onClick={downloadCatalog}
                 variant="outline" 

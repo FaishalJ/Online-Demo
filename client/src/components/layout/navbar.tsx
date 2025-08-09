@@ -244,12 +244,11 @@ export default function Navbar() {
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <Button 
-                onClick={() => window.location.href = "/api/login"}
-                data-testid="button-sign-in"
-              >
-                Sign In
-              </Button>
+              <Link href="/auth">
+                <Button data-testid="button-sign-in">
+                  Sign In
+                </Button>
+              </Link>
             )}
 
             {/* Mobile Menu */}

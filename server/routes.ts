@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
+import { setupAuth, requireAuth, requireAdmin } from "./auth";
 import Stripe from "stripe";
 import { emailService } from "./email";
 import { aiService } from "./ai";
@@ -19,19 +19,9 @@ import { like, and, gte, lte, desc, eq, sql, inArray } from "drizzle-orm";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
-  await setupAuth(app);
+  setupAuth(app);
 
-  // Auth routes
-  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      res.json(user);
-    } catch (error) {
-      console.error("Error fetching user:", error);
-      res.status(500).json({ message: "Failed to fetch user" });
-    }
-  });
+  // Auth routes are handled by setupAuth() in auth.ts
 
   // Category routes
   app.get('/api/categories', async (req, res) => {
@@ -44,12 +34,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/categories', isAuthenticated, async (req: any, res) => {
+  app.post('/api/categories', requireAdmin, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
-      if (user?.role !== 'admin') {
-        return res.status(403).json({ message: "Admin access required" });
-      }
 
       const categoryData = insertCategorySchema.parse(req.body);
       const category = await storage.createCategory(categoryData);
@@ -95,12 +81,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/products', isAuthenticated, async (req: any, res) => {
+  app.post('/api/products', requireAdmin, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
-      if (user?.role !== 'admin') {
-        return res.status(403).json({ message: "Admin access required" });
-      }
 
       const productData = insertProductSchema.parse(req.body);
       const product = await storage.createProduct(productData);
@@ -114,12 +96,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/products/:id', isAuthenticated, async (req: any, res) => {
+  app.put('/api/products/:id', requireAdmin, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
-      if (user?.role !== 'admin') {
-        return res.status(403).json({ message: "Admin access required" });
-      }
 
       const productData = insertProductSchema.partial().parse(req.body);
       const product = await storage.updateProduct(req.params.id, productData);
@@ -133,12 +111,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/products/:id', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/products/:id', requireAdmin, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
-      if (user?.role !== 'admin') {
-        return res.status(403).json({ message: "Admin access required" });
-      }
 
       await storage.deleteProduct(req.params.id);
       res.status(204).send();
@@ -149,9 +123,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Update order status
-  app.put('/api/orders/:id/status', isAuthenticated, async (req: any, res) => {
+  app.put('/api/orders/:id/status', requireAuth, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
+      const user = await storage.getUser(req.user.id);
       if (user?.role !== 'admin') {
         return res.status(403).json({ message: "Admin access required" });
       }
@@ -172,9 +146,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Bulk product import/export routes
-  app.post('/api/products/bulk-import', isAuthenticated, async (req: any, res) => {
+  app.post('/api/products/bulk-import', requireAuth, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
+      const user = await storage.getUser(req.user.id);
       if (user?.role !== 'admin') {
         return res.status(403).json({ message: "Admin access required" });
       }
@@ -261,9 +235,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/products/export', isAuthenticated, async (req: any, res) => {
+  app.get('/api/products/export', requireAuth, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
+      const user = await storage.getUser(req.user.id);
       if (user?.role !== 'admin') {
         return res.status(403).json({ message: "Admin access required" });
       }
@@ -300,9 +274,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Cart routes
-  app.get('/api/cart', isAuthenticated, async (req: any, res) => {
+  app.get('/api/cart', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const cartItems = await storage.getCartItems(userId);
       res.json(cartItems);
     } catch (error) {
@@ -311,9 +285,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/cart', isAuthenticated, async (req: any, res) => {
+  app.post('/api/cart', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const cartItemData = insertCartItemSchema.parse({ ...req.body, userId });
       const cartItem = await storage.addToCart(cartItemData);
       res.status(201).json(cartItem);
@@ -326,9 +300,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/cart/:productId', isAuthenticated, async (req: any, res) => {
+  app.put('/api/cart/:productId', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { quantity } = req.body;
       
       if (!quantity || quantity < 1) {
@@ -343,9 +317,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/cart/:productId', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/cart/:productId', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       await storage.removeFromCart(userId, req.params.productId);
       res.status(204).send();
     } catch (error) {
@@ -354,9 +328,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/cart', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/cart', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       await storage.clearCart(userId);
       res.status(204).send();
     } catch (error) {
@@ -366,9 +340,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Analytics endpoints
-  app.get("/api/analytics/dashboard/:timeRange?", isAuthenticated, async (req: any, res) => {
+  app.get("/api/analytics/dashboard/:timeRange?", requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const timeRange = req.params.timeRange || '30';
       
       // Mock analytics data for demo
@@ -391,9 +365,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Inventory endpoints
-  app.get("/api/inventory", isAuthenticated, async (req: any, res) => {
+  app.get("/api/inventory", requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       res.json([]);
     } catch (error) {
       console.error("Error fetching inventory:", error);
@@ -401,9 +375,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/inventory/:productId/stock", isAuthenticated, async (req: any, res) => {
+  app.post("/api/inventory/:productId/stock", requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { productId } = req.params;
       const { quantity, operation } = req.body;
       
@@ -436,9 +410,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Service ticket endpoints
-  app.get("/api/service-tickets", isAuthenticated, async (req: any, res) => {
+  app.get("/api/service-tickets", requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       res.json([]);
     } catch (error) {
       console.error("Error fetching service tickets:", error);
@@ -446,9 +420,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/service-tickets", isAuthenticated, async (req: any, res) => {
+  app.post("/api/service-tickets", requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const ticketData = req.body;
       
       console.log('Creating service ticket:', ticketData);
@@ -461,9 +435,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Customer management endpoints
-  app.get("/api/customers", isAuthenticated, async (req: any, res) => {
+  app.get("/api/customers", requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       res.json([]);
     } catch (error) {
       console.error("Error fetching customers:", error);
@@ -471,9 +445,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/customers", isAuthenticated, async (req: any, res) => {
+  app.post("/api/customers", requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const customerData = req.body;
       
       console.log('Creating customer:', customerData);
@@ -486,9 +460,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Quote generation endpoints
-  app.post("/api/quotes", isAuthenticated, async (req: any, res) => {
+  app.post("/api/quotes", requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const quoteData = req.body;
       
       console.log('Generating quote:', quoteData);
@@ -501,9 +475,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Email preference endpoints
-  app.get("/api/user/email-preferences", isAuthenticated, async (req: any, res) => {
+  app.get("/api/user/email-preferences", requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       
       // Return default preferences for now
       const defaultPreferences = {
@@ -522,9 +496,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/user/email-preferences", isAuthenticated, async (req: any, res) => {
+  app.post("/api/user/email-preferences", requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const preferences = req.body;
       
       console.log('Updating email preferences for user:', userId, preferences);
@@ -537,9 +511,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Test email endpoints
-  app.post("/api/test-email", isAuthenticated, async (req: any, res) => {
+  app.post("/api/test-email", requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { type } = req.body;
       const user = await storage.getUser(userId);
       
@@ -583,9 +557,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Wishlist endpoints
-  app.get("/api/wishlist", isAuthenticated, async (req: any, res) => {
+  app.get("/api/wishlist", requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       res.json([]);
     } catch (error) {
       console.error("Error fetching wishlist:", error);
@@ -593,9 +567,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/wishlist", isAuthenticated, async (req: any, res) => {
+  app.post("/api/wishlist", requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { productId, notes, priority } = req.body;
       res.json({ success: true, message: 'Added to wishlist' });
     } catch (error) {
@@ -605,9 +579,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Bulk order endpoints
-  app.post("/api/orders/bulk", isAuthenticated, async (req: any, res) => {
+  app.post("/api/orders/bulk", requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const orderData = req.body;
       
       // Get user information for email notification
@@ -626,9 +600,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Order routes
-  app.get('/api/orders', isAuthenticated, async (req: any, res) => {
+  app.get('/api/orders', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
       // Admin can see all orders, users can only see their own
@@ -640,9 +614,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/orders', isAuthenticated, async (req: any, res) => {
+  app.post('/api/orders', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { shippingAddress } = req.body;
       
       // Get cart items
@@ -712,12 +686,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Admin stats route
-  app.get('/api/admin/stats', isAuthenticated, async (req: any, res) => {
+  app.get('/api/admin/stats', requireAdmin, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
-      if (user?.role !== 'admin') {
-        return res.status(403).json({ message: "Admin access required" });
-      }
 
       const [allProducts, allOrders, lowStockProducts] = await Promise.all([
         storage.getProducts(),
@@ -780,7 +750,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/ai/recommendations/:userId', isAuthenticated, async (req: any, res) => {
+  app.get('/api/ai/recommendations/:userId', requireAuth, async (req: any, res) => {
     try {
       const userId = req.params.userId;
       const limit = parseInt(req.query.limit as string) || 10;
@@ -937,10 +907,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/products/:productId/reviews', isAuthenticated, async (req: any, res) => {
+  app.post('/api/products/:productId/reviews', requireAuth, async (req: any, res) => {
     try {
       const { productId } = req.params;
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       
       const reviewData = insertProductReviewSchema.parse({
         ...req.body,
@@ -956,10 +926,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/reviews/:reviewId/helpful', isAuthenticated, async (req: any, res) => {
+  app.post('/api/reviews/:reviewId/helpful', requireAuth, async (req: any, res) => {
     try {
       const { reviewId } = req.params;
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       
       const voted = await storage.toggleReviewHelpful(reviewId, userId);
       res.json({ voted });
@@ -993,7 +963,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Stripe payment routes
-  app.post("/api/create-payment-intent", isAuthenticated, async (req, res) => {
+  app.post("/api/create-payment-intent", requireAuth, async (req, res) => {
     try {
       const { amount } = req.body;
       
@@ -1023,7 +993,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/confirm-payment", isAuthenticated, async (req, res) => {
+  app.post("/api/confirm-payment", requireAuth, async (req, res) => {
     try {
       const { paymentIntentId, orderId } = req.body;
       
