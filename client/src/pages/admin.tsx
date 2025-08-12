@@ -19,7 +19,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Product, Category, AdminStats } from "@/types";
-import { Plus, Package, ShoppingCart, AlertTriangle, TrendingUp, Edit, Trash2, Search, FileUp, Download, BarChart3, Users, Wrench, FileText, Building2, Mail, Clipboard, UserCheck, Phone, MapPin, Calendar, Star, MessageSquare } from "lucide-react";
+import { Plus, Package, ShoppingCart, AlertTriangle, TrendingUp, Edit, Trash2, Search, FileUp, Download, BarChart3, Users, Wrench, FileText, Building2, Mail, Clipboard, UserCheck, Phone, MapPin, Calendar, Star, MessageSquare, Settings, Database, Shield, Globe, Bell } from "lucide-react";
 
 export default function Admin() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
@@ -379,13 +379,14 @@ export default function Admin() {
         <Card>
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <div className="border-b border-gray-200">
-              <TabsList className="grid w-full grid-cols-7" data-testid="admin-tabs">
+              <TabsList className="grid w-full grid-cols-8" data-testid="admin-tabs">
                 <TabsTrigger value="analytics" data-testid="tab-analytics">Analytics</TabsTrigger>
                 <TabsTrigger value="products" data-testid="tab-products">Products</TabsTrigger>
                 <TabsTrigger value="orders" data-testid="tab-orders">Orders</TabsTrigger>
                 <TabsTrigger value="inventory" data-testid="tab-inventory">Inventory</TabsTrigger>
                 <TabsTrigger value="customers" data-testid="tab-customers">Customers</TabsTrigger>
                 <TabsTrigger value="users" data-testid="tab-users">Users</TabsTrigger>
+                <TabsTrigger value="settings" data-testid="tab-settings">Settings</TabsTrigger>
                 <TabsTrigger value="email" data-testid="tab-email">Email</TabsTrigger>
               </TabsList>
             </div>
@@ -1248,6 +1249,319 @@ export default function Admin() {
                   </Card>
                 </div>
               )}
+            </TabsContent>
+
+            {/* Settings Tab */}
+            <TabsContent value="settings" className="p-6">
+              <h2 className="text-xl font-semibold text-gray-900 mb-6" data-testid="settings-management-title">
+                System Settings
+              </h2>
+              
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* General Settings */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Settings className="h-5 w-5" />
+                      General Settings
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="site-name">Site Name</Label>
+                      <Input
+                        id="site-name"
+                        placeholder="HVAC Pro Shop"
+                        defaultValue="HVAC Pro Shop"
+                        data-testid="input-site-name"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="site-description">Site Description</Label>
+                      <Input
+                        id="site-description"
+                        placeholder="Professional HVAC Equipment & Parts"
+                        defaultValue="Professional HVAC Equipment & Parts"
+                        data-testid="input-site-description"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="contact-email">Contact Email</Label>
+                      <Input
+                        id="contact-email"
+                        type="email"
+                        placeholder="admin@hvacproshop.com"
+                        data-testid="input-contact-email"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="phone-number">Phone Number</Label>
+                      <Input
+                        id="phone-number"
+                        placeholder="+1 (555) 123-4567"
+                        data-testid="input-phone-number"
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Security Settings */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Shield className="h-5 w-5" />
+                      Security Settings
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-1">
+                        <Label>Two-Factor Authentication</Label>
+                        <p className="text-sm text-gray-500">Require 2FA for admin accounts</p>
+                      </div>
+                      <Button variant="outline" size="sm" data-testid="button-enable-2fa">
+                        Enable
+                      </Button>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-1">
+                        <Label>Session Timeout</Label>
+                        <p className="text-sm text-gray-500">Auto-logout after inactivity</p>
+                      </div>
+                      <Select defaultValue="30">
+                        <SelectTrigger className="w-24">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="15">15m</SelectItem>
+                          <SelectItem value="30">30m</SelectItem>
+                          <SelectItem value="60">1h</SelectItem>
+                          <SelectItem value="120">2h</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-1">
+                        <Label>Password Requirements</Label>
+                        <p className="text-sm text-gray-500">Minimum password strength</p>
+                      </div>
+                      <Select defaultValue="strong">
+                        <SelectTrigger className="w-32">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="basic">Basic</SelectItem>
+                          <SelectItem value="strong">Strong</SelectItem>
+                          <SelectItem value="very-strong">Very Strong</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Database Settings */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Database className="h-5 w-5" />
+                      Database Settings
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-1">
+                        <Label>Backup Frequency</Label>
+                        <p className="text-sm text-gray-500">Automatic database backups</p>
+                      </div>
+                      <Select defaultValue="daily">
+                        <SelectTrigger className="w-32">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="hourly">Hourly</SelectItem>
+                          <SelectItem value="daily">Daily</SelectItem>
+                          <SelectItem value="weekly">Weekly</SelectItem>
+                          <SelectItem value="monthly">Monthly</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-1">
+                        <Label>Data Retention</Label>
+                        <p className="text-sm text-gray-500">Keep backups for</p>
+                      </div>
+                      <Select defaultValue="90">
+                        <SelectTrigger className="w-24">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="30">30d</SelectItem>
+                          <SelectItem value="90">90d</SelectItem>
+                          <SelectItem value="180">180d</SelectItem>
+                          <SelectItem value="365">1y</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <Button variant="outline" className="w-full" data-testid="button-backup-now">
+                      <Database className="h-4 w-4 mr-2" />
+                      Create Backup Now
+                    </Button>
+                  </CardContent>
+                </Card>
+
+                {/* API Settings */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Globe className="h-5 w-5" />
+                      API Settings
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-1">
+                        <Label>API Rate Limiting</Label>
+                        <p className="text-sm text-gray-500">Requests per minute</p>
+                      </div>
+                      <Select defaultValue="1000">
+                        <SelectTrigger className="w-24">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="100">100</SelectItem>
+                          <SelectItem value="500">500</SelectItem>
+                          <SelectItem value="1000">1000</SelectItem>
+                          <SelectItem value="5000">5000</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-1">
+                        <Label>API Logging</Label>
+                        <p className="text-sm text-gray-500">Log all API requests</p>
+                      </div>
+                      <Button variant="outline" size="sm" data-testid="button-enable-api-logging">
+                        Enabled
+                      </Button>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="api-key">Master API Key</Label>
+                      <div className="flex gap-2">
+                        <Input
+                          id="api-key"
+                          type="password"
+                          placeholder="••••••••••••••••"
+                          readOnly
+                          data-testid="input-api-key"
+                        />
+                        <Button variant="outline" size="sm" data-testid="button-regenerate-api-key">
+                          Regenerate
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Notification Settings */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Bell className="h-5 w-5" />
+                      Notifications
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-1">
+                        <Label>Low Stock Alerts</Label>
+                        <p className="text-sm text-gray-500">When inventory drops below</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Input
+                          type="number"
+                          defaultValue="10"
+                          className="w-16"
+                          data-testid="input-low-stock-threshold"
+                        />
+                        <span className="text-sm text-gray-500">units</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-1">
+                        <Label>Order Notifications</Label>
+                        <p className="text-sm text-gray-500">Email alerts for new orders</p>
+                      </div>
+                      <Button variant="outline" size="sm" data-testid="button-enable-order-notifications">
+                        Enabled
+                      </Button>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-1">
+                        <Label>System Maintenance</Label>
+                        <p className="text-sm text-gray-500">Alerts for system updates</p>
+                      </div>
+                      <Button variant="outline" size="sm" data-testid="button-enable-maintenance-notifications">
+                        Enabled
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Payment Settings */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <ShoppingCart className="h-5 w-5" />
+                      Payment Settings
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="currency">Default Currency</Label>
+                      <Select defaultValue="USD">
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="USD">USD - US Dollar</SelectItem>
+                          <SelectItem value="EUR">EUR - Euro</SelectItem>
+                          <SelectItem value="GBP">GBP - British Pound</SelectItem>
+                          <SelectItem value="CAD">CAD - Canadian Dollar</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="tax-rate">Tax Rate (%)</Label>
+                      <Input
+                        id="tax-rate"
+                        type="number"
+                        step="0.01"
+                        defaultValue="8.25"
+                        data-testid="input-tax-rate"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-1">
+                        <Label>Stripe Integration</Label>
+                        <p className="text-sm text-gray-500">Payment processing</p>
+                      </div>
+                      <Badge variant="default">Connected</Badge>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Save Settings */}
+              <div className="flex justify-end mt-8 pt-6 border-t border-gray-200">
+                <div className="flex gap-3">
+                  <Button variant="outline" data-testid="button-reset-settings">
+                    Reset to Defaults
+                  </Button>
+                  <Button data-testid="button-save-settings">
+                    Save Settings
+                  </Button>
+                </div>
+              </div>
             </TabsContent>
 
             {/* Email Tab */}
