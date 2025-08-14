@@ -107,13 +107,17 @@ export default function Navbar() {
                 >
                   Categories
                 </Link>
-                <a 
-                  href="#support" 
-                  className="text-gray-500 hover:text-primary px-3 py-2 text-sm font-medium transition-colors"
+                <Link 
+                  href="/support" 
+                  className={`px-3 py-2 text-sm font-medium transition-colors ${
+                    isActivePath("/support") 
+                      ? "text-primary border-b-2 border-primary" 
+                      : "text-gray-500 hover:text-primary"
+                  }`}
                   data-testid="nav-support"
                 >
                   Support
-                </a>
+                </Link>
               </div>
             </div>
           </div>
@@ -320,20 +324,28 @@ export default function Navbar() {
                     >
                       Products
                     </Link>
-                    <a 
-                      href="#categories" 
-                      className="text-gray-700 hover:text-primary hover:bg-gray-50 px-3 py-2 text-sm font-medium rounded transition-colors"
+                    <Link 
+                      href="/categories" 
+                      className={`px-3 py-2 text-sm font-medium rounded transition-colors ${
+                        isActivePath("/categories") 
+                          ? "text-primary bg-primary/10" 
+                          : "text-gray-700 hover:text-primary hover:bg-gray-50"
+                      }`}
                       data-testid="mobile-nav-categories"
                     >
                       Categories
-                    </a>
-                    <a 
-                      href="#support" 
-                      className="text-gray-700 hover:text-primary hover:bg-gray-50 px-3 py-2 text-sm font-medium rounded transition-colors"
+                    </Link>
+                    <Link 
+                      href="/support" 
+                      className={`px-3 py-2 text-sm font-medium rounded transition-colors ${
+                        isActivePath("/support") 
+                          ? "text-primary bg-primary/10" 
+                          : "text-gray-700 hover:text-primary hover:bg-gray-50"
+                      }`}
                       data-testid="mobile-nav-support"
                     >
                       Support
-                    </a>
+                    </Link>
                   </div>
                 </div>
               </SheetContent>
