@@ -19,6 +19,7 @@ import WishlistPage from "@/pages/wishlist-page";
 import EmailSettings from "@/pages/email-settings";
 import Profile from "@/pages/profile";
 import Categories from "@/pages/categories";
+import Support from "@/pages/support";
 import Checkout from "@/pages/checkout";
 import OrderConfirmation from "@/pages/order-confirmation";
 
@@ -41,6 +42,7 @@ function Router() {
           <Route path="/products" component={Products} />
           <Route path="/products/:id" component={ProductDetail} />
           <Route path="/categories" component={Categories} />
+          <Route path="/support" component={Support} />
           <Route component={() => {
             // Redirect any other route to auth page when not authenticated
             window.location.href = "/auth";
@@ -62,6 +64,7 @@ function Router() {
           <Route path="/email-settings" component={EmailSettings} />
           <Route path="/profile" component={Profile} />
           <Route path="/categories" component={Categories} />
+          <Route path="/support" component={Support} />
           <Route path="/auth" component={AuthPage} />
         </>
       )}
