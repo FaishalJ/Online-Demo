@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HVAC Pro Shop - Professional HVAC Equipment & Parts</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#2563EB',
+                        secondary: '#64748B', 
+                        accent: '#F59E0B',
+                        success: '#10B981'
+                    },
+                    fontFamily: {
+                        'sans': ['Inter', 'system-ui', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-50 font-sans">
+    <!-- @COMPONENT: Navigation [includes user auth status, cart, admin access] -->
+    <nav class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-8">
+                    <div class="flex-shrink-0">
+                        <h1 class="text-2xl font-bold text-primary">HVAC Pro Shop</h1>
+                    </div>
+                    <div class="hidden md:block">
+                        <div class="ml-10 flex items-baseline space-x-6">
+                            <a href="#" class="text-gray-900 hover:text-primary px-3 py-2 text-sm font-medium">Home</a>
+                            <a href="#products" class="text-gray-500 hover:text-primary px-3 py-2 text-sm font-medium">Products</a>
+                            <a href="#" class="text-gray-500 hover:text-primary px-3 py-2 text-sm font-medium">Categories</a>
+                            <a href="#" class="text-gray-500 hover:text-primary px-3 py-2 text-sm font-medium">Support</a>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <!-- Search Bar -->
+                    <div class="hidden md:block relative">
+                        <input type="text" placeholder="Search HVAC products..." 
+                               class="w-80 pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                               data-mock="true">
+                        <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                    </div>
+                    
+                    <!-- Cart -->
+                    <button class="relative p-2 text-gray-600 hover:text-primary" data-event="click:toggleCart">
+                        <i class="fas fa-shopping-cart text-xl"></i>
+                        <span class="absolute -top-1 -right-1 bg-accent text-white text-xs rounded-full h-5 w-5 flex items-center justify-center" data-bind="cart.itemCount">3</span>
+                    </button>
+                    
+                    <!-- User Menu -->
+                    <div class="relative" data-mock="true">
+                        <button class="flex items-center space-x-2 text-gray-700 hover:text-primary" data-event="click:toggleUserMenu">
+                            <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-4.0.3&auto=format&fit=crop&w=40&h=40" 
+                                 alt="User avatar" class="w-8 h-8 rounded-full object-cover" data-bind="user.avatar">
+                            <span class="hidden md:block font-medium" data-bind="user.name">John Smith</span>
+                            <i class="fas fa-chevron-down text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+    <!-- @END_COMPONENT: Navigation -->
+
+    <!-- @COMPONENT: HomePage [hero section, featured products, categories] -->
+    <main class="home-page">
+        <!-- Hero Section -->
+        <section class="relative bg-gradient-to-r from-primary to-blue-700 text-white">
+            <!-- Professional HVAC installation scene with technician working on large commercial unit -->
+            <div class="absolute inset-0 bg-black bg-opacity-40"></div>
+            <div style="background-image: url('https://images.unsplash.com/photo-1621905251189-08b45d6a269e?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&h=600'); background-size: cover; background-position: center;" class="absolute inset-0"></div>
+            
+            <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
+                <div class="max-w-3xl">
+                    <h1 class="text-4xl md:text-6xl font-bold mb-6">Professional HVAC Equipment & Parts</h1>
+                    <p class="text-xl mb-8 text-gray-200">Trusted by contractors and facilities managers nationwide. Find everything you need for commercial and residential HVAC systems.</p>
+                    <div class="flex flex-col sm:flex-row gap-4">
+                        <button class="bg-accent hover:bg-yellow-600 text-white px-8 py-3 rounded-lg font-semibold transition-colors" data-event="click:browseProducts">
+                            Browse Products
+                        </button>
+                        <button class="border-2 border-white text-white hover:bg-white hover:text-primary px-8 py-3 rounded-lg font-semibold transition-colors" data-event="click:viewCatalog">
+                            Download Catalog
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Featured Categories -->
+        <section class="py-16 bg-white">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl font-bold text-gray-900 mb-4">Shop by Category</h2>
+                    <p class="text-gray-600 max-w-2xl mx-auto">From complete HVAC systems to specialized parts and tools, we have everything you need for your projects.</p>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                    <!-- @MAP: categories.map(category => ( -->
+                    <div class="group cursor-pointer" data-event="click:navigateToCategory">
+                        <!-- Modern commercial HVAC unit installed on building rooftop -->
+                        <div class="bg-gray-100 rounded-xl overflow-hidden mb-4 aspect-square">
+                            <img src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=400" 
+                                 alt="HVAC Units" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-900 mb-2" data-bind="category.name">HVAC Units</h3>
+                        <p class="text-gray-600 text-sm" data-bind="category.description">Complete heating and cooling systems</p>
+                    </div>
+                    
+                    <div class="group cursor-pointer" data-event="click:navigateToCategory">
+                        <!-- Close-up of HVAC components and parts laid out professionally -->
+                        <div class="bg-gray-100 rounded-xl overflow-hidden mb-4 aspect-square">
+                            <img src="https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=400" 
+                                 alt="Parts & Components" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-900 mb-2">Parts & Components</h3>
+                        <p class="text-gray-600 text-sm">Filters, coils, compressors, and more</p>
+                    </div>
+                    
+                    <div class="group cursor-pointer" data-event="click:navigateToCategory">
+                        <!-- Professional HVAC tools arranged on workbench -->
+                        <div class="bg-gray-100 rounded-xl overflow-hidden mb-4 aspect-square">
+                            <img src="https://images.unsplash.com/photo-1572981779307-38b8cabb2407?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=400" 
+                                 alt="Tools & Equipment" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-900 mb-2">Tools & Equipment</h3>
+                        <p class="text-gray-600 text-sm">Professional-grade HVAC tools</p>
+                    </div>
+                    
+                    <div class="group cursor-pointer" data-event="click:navigateToCategory">
+                        <!-- Industrial HVAC accessories and control systems -->
+                        <div class="bg-gray-100 rounded-xl overflow-hidden mb-4 aspect-square">
+                            <img src="https://pixabay.com/get/gbce0e4f08af6470752bc61e6abfd3e2aa66870c8201aa5ca9d1ec30173cb954dd813a1548082457a8f8171632fe68c4076baf898f33519dc8039ffe11ae0e8ff_1280.jpg" 
+                                 alt="Accessories" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-900 mb-2">Accessories</h3>
+                        <p class="text-gray-600 text-sm">Controls, sensors, and accessories</p>
+                    </div>
+                    <!-- @END_MAP )) -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Featured Products -->
+        <section class="py-16 bg-gray-50" id="products">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-center mb-12">
+                    <div>
+                        <h2 class="text-3xl font-bold text-gray-900 mb-4">Featured Products</h2>
+                        <p class="text-gray-600">Popular and highly-rated HVAC equipment</p>
+                    </div>
+                    <button class="text-primary hover:text-blue-700 font-semibold" data-event="click:viewAllProducts">
+                        View All Products <i class="fas fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <!-- @MAP: featuredProducts.map(product => ( -->
+                    <div class="bg-white rounded-xl shadow-sm hover:shadow-md transition-shadow border border-gray-200" data-mock="true">
+                        <div class="aspect-square bg-gray-100 rounded-t-xl overflow-hidden">
+                            <!-- Professional commercial HVAC unit with clean industrial design -->
+                            <img src="https://images.unsplash.com/photo-1581092162384-8987c1d64718?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=400" 
+                                 alt="Commercial HVAC Unit" class="w-full h-full object-cover" data-bind="product.image">
+                        </div>
+                        <div class="p-6">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm text-gray-500" data-bind="product.category">HVAC Units</span>
+                                <span class="text-sm font-semibold text-success" data-bind="product.stock">In Stock</span>
+                            </div>
+                            <h3 class="font-semibold text-gray-900 mb-2" data-bind="product.name">Carrier 5-Ton Commercial Unit</h3>
+                            <p class="text-gray-600 text-sm mb-4" data-bind="product.description">High-efficiency commercial HVAC system with advanced controls</p>
+                            <div class="flex items-center justify-between">
+                                <span class="text-2xl font-bold text-gray-900" data-bind="product.price">$4,299</span>
+                                <button class="bg-primary hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors" data-event="click:addToCart">
+                                    Add to Cart
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl shadow-sm hover:shadow-md transition-shadow border border-gray-200" data-mock="true">
+                        <div class="aspect-square bg-gray-100 rounded-t-xl overflow-hidden">
+                            <!-- HVAC compressor unit with industrial components -->
+                            <img src="https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=400" 
+                                 alt="HVAC Compressor" class="w-full h-full object-cover">
+                        </div>
+                        <div class="p-6">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm text-gray-500">Compressors</span>
+                                <span class="text-sm font-semibold text-success">In Stock</span>
+                            </div>
+                            <h3 class="font-semibold text-gray-900 mb-2">Copeland Scroll Compressor</h3>
+                            <p class="text-gray-600 text-sm mb-4">Energy-efficient scroll compressor for commercial applications</p>
+                            <div class="flex items-center justify-between">
+                                <span class="text-2xl font-bold text-gray-900">$899</span>
+                                <button class="bg-primary hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+                                    Add to Cart
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl shadow-sm hover:shadow-md transition-shadow border border-gray-200" data-mock="true">
+                        <div class="aspect-square bg-gray-100 rounded-t-xl overflow-hidden">
+                            <!-- Professional HVAC tools and equipment arranged professionally -->
+                            <img src="https://images.unsplash.com/photo-1572981779307-38b8cabb2407?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=400" 
+                                 alt="HVAC Tools" class="w-full h-full object-cover">
+                        </div>
+                        <div class="p-6">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm text-gray-500">Tools</span>
+                                <span class="text-sm font-semibold text-success">In Stock</span>
+                            </div>
+                            <h3 class="font-semibold text-gray-900 mb-2">Professional Tool Kit</h3>
+                            <p class="text-gray-600 text-sm mb-4">Complete set of HVAC installation and repair tools</p>
+                            <div class="flex items-center justify-between">
+                                <span class="text-2xl font-bold text-gray-900">$329</span>
+                                <button class="bg-primary hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+                                    Add to Cart
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl shadow-sm hover:shadow-md transition-shadow border border-gray-200" data-mock="true">
+                        <div class="aspect-square bg-gray-100 rounded-t-xl overflow-hidden">
+                            <!-- Modern HVAC control panel and thermostat system -->
+                            <img src="https://pixabay.com/get/gb09ac42d85517d079fc7f085622fd53e297750ba84ec99923f0ebd3e5d0ef88e689e340dc7f43414737479f3523c7ac08a6b6f5dd3e30e6bcc6dd73f51e541b2_1280.jpg" 
+                                 alt="HVAC Controls" class="w-full h-full object-cover">
+                        </div>
+                        <div class="p-6">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm text-gray-500">Controls</span>
+                                <span class="text-sm font-semibold text-accent">Low Stock</span>
+                            </div>
+                            <h3 class="font-semibold text-gray-900 mb-2">Smart Thermostat System</h3>
+                            <p class="text-gray-600 text-sm mb-4">Wi-Fi enabled commercial building control system</p>
+                            <div class="flex items-center justify-between">
+                                <span class="text-2xl font-bold text-gray-900">$549</span>
+                                <button class="bg-primary hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+                                    Add to Cart
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- @END_MAP )) -->
+                </div>
+            </div>
+        </section>
+    </main>
+    <!-- @END_COMPONENT: HomePage -->
+
+    <!-- @COMPONENT: ProductListPage [filters, search, grid view] -->
+    <section class="product-listing hidden py-8 bg-gray-50" data-page="products">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <!-- Breadcrumbs -->
+            <nav class="flex mb-8" aria-label="Breadcrumb">
+                <ol class="flex items-center space-x-2">
+                    <li><a href="#" class="text-gray-500 hover:text-primary">Home</a></li>
+                    <li><i class="fas fa-chevron-right text-gray-400 text-sm"></i></li>
+                    <li><span class="text-gray-900 font-medium">Products</span></li>
+                </ol>
+            </nav>
+
+            <div class="flex flex-col lg:flex-row gap-8">
+                <!-- Filters Sidebar -->
+                <div class="lg:w-64 flex-shrink-0">
+                    <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+                        <h3 class="font-semibold text-gray-900 mb-4">Filters</h3>
+                        
+                        <!-- Category Filter -->
+                        <div class="mb-6">
+                            <h4 class="font-medium text-gray-700 mb-3">Category</h4>
+                            <div class="space-y-2">
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="rounded border-gray-300 text-primary focus:ring-primary" data-mock="true">
+                                    <span class="ml-2 text-sm text-gray-600">HVAC Units (24)</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="rounded border-gray-300 text-primary focus:ring-primary" data-mock="true">
+                                    <span class="ml-2 text-sm text-gray-600">Parts (156)</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="rounded border-gray-300 text-primary focus:ring-primary" data-mock="true">
+                                    <span class="ml-2 text-sm text-gray-600">Tools (42)</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Price Range Filter -->
+                        <div class="mb-6">
+                            <h4 class="font-medium text-gray-700 mb-3">Price Range</h4>
+                            <div class="space-y-3">
+                                <div class="flex items-center space-x-2">
+                                    <input type="number" placeholder="Min" class="w-20 px-2 py-1 border border-gray-300 rounded text-sm" data-mock="true">
+                                    <span class="text-gray-500">-</span>
+                                    <input type="number" placeholder="Max" class="w-20 px-2 py-1 border border-gray-300 rounded text-sm" data-mock="true">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Stock Status Filter -->
+                        <div class="mb-6">
+                            <h4 class="font-medium text-gray-700 mb-3">Availability</h4>
+                            <div class="space-y-2">
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="rounded border-gray-300 text-primary focus:ring-primary" data-mock="true">
+                                    <span class="ml-2 text-sm text-gray-600">In Stock</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" class="rounded border-gray-300 text-primary focus:ring-primary" data-mock="true">
+                                    <span class="ml-2 text-sm text-gray-600">Pre-order</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <button class="w-full bg-primary hover:bg-blue-700 text-white py-2 px-4 rounded-lg font-medium transition-colors" data-event="click:applyFilters">
+                            Apply Filters
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Products Grid -->
+                <div class="flex-1">
+                    <div class="flex justify-between items-center mb-6">
+                        <div>
+                            <h1 class="text-2xl font-bold text-gray-900">All Products</h1>
+                            <p class="text-gray-600 mt-1" data-bind="products.total">Showing 1-12 of 248 products</p>
+                        </div>
+                        <div class="flex items-center space-x-4">
+                            <select class="border border-gray-300 rounded-lg px-3 py-2 text-sm" data-mock="true">
+                                <option>Sort by: Featured</option>
+                                <option>Price: Low to High</option>
+                                <option>Price: High to Low</option>
+                                <option>Newest First</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- @MAP: products.map(product => ( -->
+                        <div class="bg-white rounded-xl shadow-sm hover:shadow-md transition-shadow border border-gray-200" data-mock="true">
+                            <div class="aspect-square bg-gray-100 rounded-t-xl overflow-hidden">
+                                <!-- Large commercial HVAC rooftop unit with professional installation -->
+                                <img src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&h=400" 
+                                     alt="Commercial HVAC System" class="w-full h-full object-cover hover:scale-105 transition-transform duration-300">
+                            </div>
+                            <div class="p-6">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-sm text-gray-500">HVAC Units</span>
+                                    <span class="text-sm font-semibold text-success">In Stock</span>
+                                </div>
+                                <h3 class="font-semibold text-gray-900 mb-2">Trane XR Series 3-Ton Unit</h3>
+                                <p class="text-gray-600 text-sm mb-4">Energy-efficient residential heat pump system</p>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xl font-bold text-gray-900">$3,299</span>
+                                    <button class="bg-primary hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+                                        View Details
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- @END_MAP )) -->
+                    </div>
+
+                    <!-- Pagination -->
+                    <div class="flex justify-center mt-12">
+                        <nav class="flex items-center space-x-2">
+                            <button class="px-3 py-2 text-gray-500 hover:text-primary" data-event="click:previousPage">
+                                <i class="fas fa-chevron-left"></i>
+                            </button>
+                            <button class="px-3 py-2 bg-primary text-white rounded font-medium">1</button>
+                            <button class="px-3 py-2 text-gray-500 hover:text-primary">2</button>
+                            <button class="px-3 py-2 text-gray-500 hover:text-primary">3</button>
+                            <button class="px-3 py-2 text-gray-500 hover:text-primary" data-event="click:nextPage">
+                                <i class="fas fa-chevron-right"></i>
+                            </button>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- @END_COMPONENT: ProductListPage -->
+
+    <!-- @COMPONENT: ProductDetailPage [specs, images, add to cart] -->
+    <section class="product-detail hidden py-8 bg-white" data-page="product-detail">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <!-- Breadcrumbs -->
+            <nav class="flex mb-8" aria-label="Breadcrumb">
+                <ol class="flex items-center space-x-2">
+                    <li><a href="#" class="text-gray-500 hover:text-primary">Home</a></li>
+                    <li><i class="fas fa-chevron-right text-gray-400 text-sm"></i></li>
+                    <li><a href="#" class="text-gray-500 hover:text-primary">Products</a></li>
+                    <li><i class="fas fa-chevron-right text-gray-400 text-sm"></i></li>
+                    <li><span class="text-gray-900 font-medium">HVAC Units</span></li>
+                </ol>
+            </nav>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                <!-- Product Images -->
+                <div>
+                    <div class="aspect-square bg-gray-100 rounded-xl overflow-hidden mb-4">
+                        <!-- Professional commercial HVAC unit with detailed view of components -->
+                        <img src="https://images.unsplash.com/photo-1581092162384-8987c1d64718?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&h=600" 
+                             alt="Carrier Commercial HVAC Unit" class="w-full h-full object-cover" data-bind="product.mainImage">
+                    </div>
+                    <div class="grid grid-cols-4 gap-4">
+                        <!-- HVAC unit side panel view -->
+                        <img src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&h=150" 
+                             alt="Side view" class="aspect-square bg-gray-100 rounded-lg object-cover cursor-pointer border-2 border-primary">
+                        <!-- HVAC control panel close-up -->
+                        <img src="https://pixabay.com/get/gae4d698cd4ec50f4bb6e5040796da5e9d5f3dc1f2e7a7cc353610cce6cd7c3cf70e3eae80e8a3db631ac7cce716bca04003c7e418a9f67f784b44721e62e04e4_1280.jpg" 
+                             alt="Control panel" class="aspect-square bg-gray-100 rounded-lg object-cover cursor-pointer border-2 border-transparent hover:border-gray-300">
+                        <!-- HVAC installation view -->
+                        <img src="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&h=150" 
+                             alt="Installation view" class="aspect-square bg-gray-100 rounded-lg object-cover cursor-pointer border-2 border-transparent hover:border-gray-300">
+                        <!-- HVAC components detail -->
+                        <img src="https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&h=150" 
+                             alt="Components detail" class="aspect-square bg-gray-100 rounded-lg object-cover cursor-pointer border-2 border-transparent hover:border-gray-300">
+                    </div>
+                </div>
+
+                <!-- Product Information -->
+                <div>
+                    <div class="mb-4">
+                        <span class="text-sm text-gray-500" data-bind="product.category">HVAC Units</span>
+                        <h1 class="text-3xl font-bold text-gray-900 mt-2" data-bind="product.name">Carrier 5-Ton Commercial HVAC Unit</h1>
+                        <div class="flex items-center mt-2">
+                            <div class="flex text-yellow-400">
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star-half-alt"></i>
+                            </div>
+                            <span class="ml-2 text-sm text-gray-600" data-bind="product.reviewCount">(24 reviews)</span>
+                        </div>
+                    </div>
+
+                    <div class="border-t border-b border-gray-200 py-6 mb-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-3xl font-bold text-gray-900" data-bind="product.price">$4,299.00</span>
+                            <span class="text-sm font-semibold text-success bg-green-100 px-3 py-1 rounded-full" data-bind="product.stockStatus">In Stock - 8 Available</span>
+                        </div>
+                        <p class="text-gray-600" data-bind="product.description">High-efficiency commercial HVAC system with advanced variable-speed technology. Designed for commercial buildings up to 2,500 sq ft. Includes smart controls and energy monitoring capabilities.</p>
+                    </div>
+
+                    <!-- Specifications -->
+                    <div class="mb-6">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Specifications</h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between py-2 border-b border-gray-100">
+                                <span class="text-gray-600">Cooling Capacity</span>
+                                <span class="font-medium" data-bind="product.specs.cooling">5 Tons (60,000 BTU/hr)</span>
+                            </div>
+                            <div class="flex justify-between py-2 border-b border-gray-100">
+                                <span class="text-gray-600">Energy Efficiency</span>
+                                <span class="font-medium" data-bind="product.specs.efficiency">16 SEER / 13 EER</span>
+                            </div>
+                            <div class="flex justify-between py-2 border-b border-gray-100">
+                                <span class="text-gray-600">Refrigerant Type</span>
+                                <span class="font-medium" data-bind="product.specs.refrigerant">R-410A</span>
+                            </div>
+                            <div class="flex justify-between py-2 border-b border-gray-100">
+                                <span class="text-gray-600">Voltage</span>
+                                <span class="font-medium" data-bind="product.specs.voltage">208-230V/3Ph/60Hz</span>
+                            </div>
+                            <div class="flex justify-between py-2 border-b border-gray-100">
+                                <span class="text-gray-600">Warranty</span>
+                                <span class="font-medium" data-bind="product.specs.warranty">10 Years Parts, 1 Year Labor</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quantity and Add to Cart -->
+                    <div class="flex items-center space-x-4 mb-6">
+                        <div class="flex items-center border border-gray-300 rounded-lg">
+                            <button class="px-3 py-2 text-gray-600 hover:text-primary" data-event="click:decrementQuantity">
+                                <i class="fas fa-minus"></i>
+                            </button>
+                            <input type="number" value="1" min="1" class="w-16 px-2 py-2 text-center border-0 focus:outline-none" data-bind="cart.quantity">
+                            <button class="px-3 py-2 text-gray-600 hover:text-primary" data-event="click:incrementQuantity">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                        <button class="flex-1 bg-primary hover:bg-blue-700 text-white py-3 px-6 rounded-lg font-semibold transition-colors" data-event="click:addToCart">
+                            <i class="fas fa-shopping-cart mr-2"></i>
+                            Add to Cart
+                        </button>
+                    </div>
+
+                    <!-- Additional Actions -->
+                    <div class="flex space-x-4 mb-6">
+                        <button class="flex-1 border border-gray-300 text-gray-700 py-3 px-6 rounded-lg font-medium hover:bg-gray-50 transition-colors" data-event="click:addToWishlist">
+                            <i class="far fa-heart mr-2"></i>
+                            Add to Wishlist
+                        </button>
+                        <button class="flex-1 border border-gray-300 text-gray-700 py-3 px-6 rounded-lg font-medium hover:bg-gray-50 transition-colors" data-event="click:requestQuote">
+                            <i class="fas fa-file-alt mr-2"></i>
+                            Request Quote
+                        </button>
+                    </div>
+
+                    <!-- Trust Badges -->
+                    <div class="border-t border-gray-200 pt-6">
+                        <div class="grid grid-cols-3 gap-4 text-center text-sm text-gray-600">
+                            <div>
+                                <i class="fas fa-shipping-fast text-primary text-lg mb-2"></i>
+                                <p class="font-medium">Free Shipping</p>
+                                <p>On orders over $500</p>
+                            </div>
+                            <div>
+                                <i class="fas fa-shield-alt text-primary text-lg mb-2"></i>
+                                <p class="font-medium">Warranty</p>
+                                <p>Manufacturer backed</p>
+                            </div>
+                            <div>
+                                <i class="fas fa-tools text-primary text-lg mb-2"></i>
+                                <p class="font-medium">Expert Support</p>
+                                <p>Technical assistance</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- @END_COMPONENT: ProductDetailPage -->
+
+    <!-- @COMPONENT: ShoppingCart [cart items, totals, checkout] -->
+    <section class="shopping-cart hidden py-8 bg-gray-50" data-page="cart">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h1 class="text-3xl font-bold text-gray-900 mb-8">Shopping Cart</h1>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Cart Items -->
+                <div class="lg:col-span-2">
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+                        <div class="p-6 border-b border-gray-200">
+                            <h2 class="text-lg font-semibold text-gray-900">Cart Items (<span data-bind="cart.itemCount">3</span>)</h2>
+                        </div>
+                        
+                        <div class="divide-y divide-gray-200">
+                            <!-- @MAP: cartItems.map(item => ( -->
+                            <div class="p-6 flex items-center space-x-4" data-mock="true">
+                                <div class="w-20 h-20 bg-gray-100 rounded-lg overflow-hidden flex-shrink-0">
+                                    <!-- Commercial HVAC unit thumbnail -->
+                                    <img src="https://images.unsplash.com/photo-1581092162384-8987c1d64718?ixlib=rb-4.0.3&auto=format&fit=crop&w=80&h=80" 
+                                         alt="Carrier HVAC Unit" class="w-full h-full object-cover" data-bind="item.image">
+                                </div>
+                                <div class="flex-1">
+                                    <h3 class="font-semibold text-gray-900" data-bind="item.name">Carrier 5-Ton Commercial Unit</h3>
+                                    <p class="text-gray-600 text-sm" data-bind="item.description">High-efficiency commercial HVAC system</p>
+                                    <div class="flex items-center mt-2 space-x-4">
+                                        <span class="text-lg font-bold text-gray-900" data-bind="item.price">$4,299.00</span>
+                                        <span class="text-sm text-gray-500" data-bind="item.stock">In Stock</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center space-x-3">
+                                    <div class="flex items-center border border-gray-300 rounded-lg">
+                                        <button class="px-2 py-1 text-gray-600 hover:text-primary" data-event="click:decrementCartQuantity">
+                                            <i class="fas fa-minus text-sm"></i>
+                                        </button>
+                                        <span class="px-3 py-1 text-center" data-bind="item.quantity">1</span>
+                                        <button class="px-2 py-1 text-gray-600 hover:text-primary" data-event="click:incrementCartQuantity">
+                                            <i class="fas fa-plus text-sm"></i>
+                                        </button>
+                                    </div>
+                                    <button class="text-red-600 hover:text-red-700 p-2" data-event="click:removeFromCart">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="p-6 flex items-center space-x-4" data-mock="true">
+                                <div class="w-20 h-20 bg-gray-100 rounded-lg overflow-hidden flex-shrink-0">
+                                    <!-- HVAC compressor component -->
+                                    <img src="https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?ixlib=rb-4.0.3&auto=format&fit=crop&w=80&h=80" 
+                                         alt="Copeland Compressor" class="w-full h-full object-cover">
+                                </div>
+                                <div class="flex-1">
+                                    <h3 class="font-semibold text-gray-900">Copeland Scroll Compressor</h3>
+                                    <p class="text-gray-600 text-sm">Energy-efficient scroll compressor</p>
+                                    <div class="flex items-center mt-2 space-x-4">
+                                        <span class="text-lg font-bold text-gray-900">$899.00</span>
+                                        <span class="text-sm text-gray-500">In Stock</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center space-x-3">
+                                    <div class="flex items-center border border-gray-300 rounded-lg">
+                                        <button class="px-2 py-1 text-gray-600 hover:text-primary">
+                                            <i class="fas fa-minus text-sm"></i>
+                                        </button>
+                                        <span class="px-3 py-1 text-center">2</span>
+                                        <button class="px-2 py-1 text-gray-600 hover:text-primary">
+                                            <i class="fas fa-plus text-sm"></i>
+                                        </button>
+                                    </div>
+                                    <button class="text-red-600 hover:text-red-700 p-2">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <!-- @END_MAP )) -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Order Summary -->
+                <div class="lg:col-span-1">
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 sticky top-24">
+                        <h2 class="text-lg font-semibold text-gray-900 mb-4">Order Summary</h2>
+                        
+                        <div class="space-y-3 mb-6">
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Subtotal</span>
+                                <span class="font-medium" data-bind="cart.subtotal">$6,097.00</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Shipping</span>
+                                <span class="font-medium text-success">Free</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Tax</span>
+                                <span class="font-medium" data-bind="cart.tax">$487.76</span>
+                            </div>
+                            <div class="border-t border-gray-200 pt-3">
+                                <div class="flex justify-between">
+                                    <span class="text-lg font-semibold text-gray-900">Total</span>
+                                    <span class="text-lg font-bold text-gray-900" data-bind="cart.total">$6,584.76</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Promo Code -->
+                        <div class="mb-6">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Promo Code</label>
+                            <div class="flex space-x-2">
+                                <input type="text" placeholder="Enter code" 
+                                       class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                                       data-mock="true">
+                                <button class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors" data-event="click:applyPromoCode">
+                                    Apply
+                                </button>
+                            </div>
+                        </div>
+
+                        <button class="w-full bg-primary hover:bg-blue-700 text-white py-3 px-6 rounded-lg font-semibold transition-colors mb-4" data-event="click:proceedToCheckout">
+                            Proceed to Checkout
+                        </button>
+
+                        <button class="w-full border border-gray-300 text-gray-700 py-3 px-6 rounded-lg font-medium hover:bg-gray-50 transition-colors" data-event="click:continueShopping">
+                            Continue Shopping
+                        </button>
+
+                        <!-- Trust Indicators -->
+                        <div class="mt-6 pt-6 border-t border-gray-200">
+                            <div class="flex items-center justify-center space-x-4 text-xs text-gray-500">
+                                <div class="flex items-center">
+                                    <i class="fas fa-lock mr-1"></i>
+                                    Secure Checkout
+                                </div>
+                                <div class="flex items-center">
+                                    <i class="fas fa-shield-alt mr-1"></i>
+                                    Protected
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- @END_COMPONENT: ShoppingCart -->
+
+    <!-- @COMPONENT: AdminDashboard [inventory management, orders, users] -->
+    <section class="admin-dashboard hidden py-8 bg-gray-50" data-page="admin" data-role="admin">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center mb-8">
+                <h1 class="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
+                <div class="flex items-center space-x-4">
+                    <span class="text-sm text-gray-600">Welcome back, <span class="font-medium" data-bind="admin.name">Admin User</span></span>
+                    <button class="bg-primary hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors" data-event="click:addNewProduct">
+                        <i class="fas fa-plus mr-2"></i>
+                        Add Product
+                    </button>
+                </div>
+            </div>
+
+            <!-- Dashboard Stats -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600">Total Products</p>
+                            <p class="text-2xl font-bold text-gray-900" data-bind="stats.totalProducts">248</p>
+                        </div>
+                        <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-box text-primary text-xl"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <span class="text-success text-sm font-medium">+12% from last month</span>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600">Active Orders</p>
+                            <p class="text-2xl font-bold text-gray-900" data-bind="stats.activeOrders">42</p>
+                        </div>
+                        <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-shopping-cart text-success text-xl"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <span class="text-success text-sm font-medium">+8% from last week</span>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600">Low Stock Items</p>
+                            <p class="text-2xl font-bold text-gray-900" data-bind="stats.lowStockItems">8</p>
+                        </div>
+                        <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-exclamation-triangle text-accent text-xl"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <span class="text-red-600 text-sm font-medium">Requires attention</span>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600">Monthly Revenue</p>
+                            <p class="text-2xl font-bold text-gray-900" data-bind="stats.monthlyRevenue">$84,392</p>
+                        </div>
+                        <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-chart-line text-purple-600 text-xl"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <span class="text-success text-sm font-medium">+15% from last month</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Management Tabs -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+                <div class="border-b border-gray-200">
+                    <nav class="flex space-x-8" aria-label="Tabs">
+                        <button class="py-4 px-1 border-b-2 border-primary text-primary font-medium text-sm" data-tab="products">
+                            Products
+                        </button>
+                        <button class="py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 font-medium text-sm" data-tab="orders">
+                            Orders
+                        </button>
+                        <button class="py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 font-medium text-sm" data-tab="users">
+                            Users
+                        </button>
+                        <button class="py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 font-medium text-sm" data-tab="categories">
+                            Categories
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- Products Management Tab -->
+                <div class="p-6" data-tab-content="products">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-semibold text-gray-900">Product Management</h2>
+                        <div class="flex items-center space-x-4">
+                            <input type="text" placeholder="Search products..." 
+                                   class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                                   data-mock="true">
+                            <select class="border border-gray-300 rounded-lg px-3 py-2" data-mock="true">
+                                <option>All Categories</option>
+                                <option>HVAC Units</option>
+                                <option>Parts</option>
+                                <option>Tools</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Product</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Price</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Stock</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                <!-- @MAP: products.map(product => ( -->
+                                <tr data-mock="true">
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="flex items-center">
+                                            <div class="flex-shrink-0 h-12 w-12">
+                                                <!-- Commercial HVAC unit thumbnail for admin table -->
+                                                <img class="h-12 w-12 rounded-lg object-cover" 
+                                                     src="https://images.unsplash.com/photo-1581092162384-8987c1d64718?ixlib=rb-4.0.3&auto=format&fit=crop&w=48&h=48" 
+                                                     alt="Product" data-bind="product.image">
+                                            </div>
+                                            <div class="ml-4">
+                                                <div class="text-sm font-medium text-gray-900" data-bind="product.name">Carrier 5-Ton Commercial Unit</div>
+                                                <div class="text-sm text-gray-500" data-bind="product.sku">SKU: CV-5T-001</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="text-sm text-gray-900" data-bind="product.category">HVAC Units</span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="text-sm font-medium text-gray-900" data-bind="product.price">$4,299.00</span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="text-sm text-gray-900" data-bind="product.stock">8 units</span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800" data-bind="product.status">
+                                            Active
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                                        <button class="text-primary hover:text-blue-700" data-event="click:editProduct">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="text-red-600 hover:text-red-700" data-event="click:deleteProduct">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                <!-- @END_MAP )) -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    <div class="flex items-center justify-between mt-6">
+                        <div class="text-sm text-gray-700">
+                            Showing <span class="font-medium">1</span> to <span class="font-medium">10</span> of <span class="font-medium">248</span> results
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <button class="px-3 py-2 text-gray-500 hover:text-primary">Previous</button>
+                            <button class="px-3 py-2 bg-primary text-white rounded">1</button>
+                            <button class="px-3 py-2 text-gray-500 hover:text-primary">2</button>
+                            <button class="px-3 py-2 text-gray-500 hover:text-primary">3</button>
+                            <button class="px-3 py-2 text-gray-500 hover:text-primary">Next</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- @END_COMPONENT: AdminDashboard -->
+
+    <!-- @COMPONENT: AuthenticationModal [login/register forms] -->
+    <div class="auth-modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden" data-modal="auth">
+        <div class="bg-white rounded-xl shadow-xl max-w-md w-full mx-4">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-900" data-auth-title="login">Sign In</h2>
+                    <button class="text-gray-400 hover:text-gray-600" data-event="click:closeAuthModal">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+
+                <!-- Login Form -->
+                <form class="space-y-4" data-auth-form="login">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
+                        <input type="email" required
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                               placeholder="Enter your email" data-mock="true">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                        <input type="password" required
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                               placeholder="Enter your password" data-mock="true">
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <label class="flex items-center">
+                            <input type="checkbox" class="rounded border-gray-300 text-primary focus:ring-primary" data-mock="true">
+                            <span class="ml-2 text-sm text-gray-600">Remember me</span>
+                        </label>
+                        <a href="#" class="text-sm text-primary hover:text-blue-700">Forgot password?</a>
+                    </div>
+                    <button type="submit" class="w-full bg-primary hover:bg-blue-700 text-white py-2 px-4 rounded-lg font-medium transition-colors" data-event="click:handleLogin">
+                        Sign In
+                    </button>
+                </form>
+
+                <div class="mt-6 text-center">
+                    <p class="text-sm text-gray-600">
+                        Don't have an account? 
+                        <button class="text-primary hover:text-blue-700 font-medium" data-event="click:switchToRegister">
+                            Create one
+                        </button>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: AuthenticationModal -->
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                <div>
+                    <h3 class="text-xl font-bold mb-4">HVAC Pro Shop</h3>
+                    <p class="text-gray-400 text-sm mb-4">Your trusted partner for professional HVAC equipment and parts. Serving contractors and facilities managers nationwide.</p>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-gray-400 hover:text-white">
+                            <i class="fab fa-facebook"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white">
+                            <i class="fab fa-linkedin"></i>
+                        </a>
+                    </div>
+                </div>
+                
+                <div>
+                    <h4 class="font-semibold mb-4">Products</h4>
+                    <ul class="space-y-2 text-sm text-gray-400">
+                        <li><a href="#" class="hover:text-white">HVAC Units</a></li>
+                        <li><a href="#" class="hover:text-white">Parts & Components</a></li>
+                        <li><a href="#" class="hover:text-white">Tools & Equipment</a></li>
+                        <li><a href="#" class="hover:text-white">Accessories</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="font-semibold mb-4">Support</h4>
+                    <ul class="space-y-2 text-sm text-gray-400">
+                        <li><a href="#" class="hover:text-white">Contact Us</a></li>
+                        <li><a href="#" class="hover:text-white">Technical Support</a></li>
+                        <li><a href="#" class="hover:text-white">Installation Guides</a></li>
+                        <li><a href="#" class="hover:text-white">Warranty</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="font-semibold mb-4">Company</h4>
+                    <ul class="space-y-2 text-sm text-gray-400">
+                        <li><a href="#" class="hover:text-white">About Us</a></li>
+                        <li><a href="#" class="hover:text-white">Careers</a></li>
+                        <li><a href="#" class="hover:text-white">Privacy Policy</a></li>
+                        <li><a href="#" class="hover:text-white">Terms of Service</a></li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="border-t border-gray-800 mt-8 pt-8 text-center text-sm text-gray-400">
+                <p>&copy; 2024 HVAC Pro Shop. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // @STATE: currentPage:string = 'home'
+        // @STATE: isAuthenticated:boolean = false
+        // @STATE: userRole:string = 'user'
+        // @STATE: cartItems:array = []
+        // @STATE: currentUser:object = {}
+
+        // TODO: Implement React state management, routing, and API integration
+        // TODO: Add form validation and error handling
+        // TODO: Implement role-based access control
+        // TODO: Add shopping cart persistence
+        // TODO: Integrate with backend API endpoints
+        // TODO: Add loading states and error boundaries
+        // TODO: Implement search and filtering functionality
+        // TODO: Add product image gallery and zoom
+        // TODO: Implement admin CRUD operations
+        // TODO: Add order management and tracking
+
+        (function() {
+            // Basic demo functionality for mockup
+            const pages = {
+                'home': document.querySelector('.home-page'),
+                'products': document.querySelector('.product-listing'),
+                'product-detail': document.querySelector('.product-detail'),
+                'cart': document.querySelector('.shopping-cart'),
+                'admin': document.querySelector('.admin-dashboard')
+            };
+
+            let currentPage = 'home';
+
+            function showPage(pageName) {
+                // Hide all pages
+                Object.values(pages).forEach(page => {
+                    if (page) page.classList.add('hidden');
+                });
+
+                // Show requested page
+                if (pages[pageName]) {
+                    pages[pageName].classList.remove('hidden');
+                    currentPage = pageName;
+                }
+            }
+
+            // Navigation event handlers
+            document.addEventListener('click', function(e) {
+                const target = e.target.closest('[data-event]');
+                if (!target) return;
+
+                const event = target.getAttribute('data-event');
+                
+                switch (event) {
+                    case 'click:browseProducts':
+                    case 'click:viewAllProducts':
+                        showPage('products');
+                        break;
+                    case 'click:addToCart':
+                        // TODO: Implement add to cart functionality
+                        console.log('Add to cart clicked');
+                        break;
+                    case 'click:proceedToCheckout':
+                        // TODO: Implement checkout flow
+                        console.log('Proceed to checkout');
+                        break;
+                    case 'click:toggleCart':
+                        showPage('cart');
+                        break;
+                    default:
+                        console.log('Event not implemented:', event);
+                }
+            });
+
+            // Category navigation
+            document.addEventListener('click', function(e) {
+                if (e.target.closest('[data-event="click:navigateToCategory"]')) {
+                    showPage('products');
+                }
+            });
+
+            // Product detail navigation
+            document.querySelectorAll('[data-mock="true"] button').forEach(button => {
+                if (button.textContent.includes('View Details')) {
+                    button.addEventListener('click', () => showPage('product-detail'));
+                }
+            });
+
+            // Admin access simulation
+            document.addEventListener('keydown', function(e) {
+                if (e.ctrlKey && e.shiftKey && e.key === 'A') {
+                    showPage('admin');
+                }
+            });
+
+            // Tab switching in admin panel
+            document.addEventListener('click', function(e) {
+                const tab = e.target.closest('[data-tab]');
+                if (!tab) return;
+
+                // Update tab appearance
+                document.querySelectorAll('[data-tab]').forEach(t => {
+                    t.classList.remove('border-primary', 'text-primary');
+                    t.classList.add('border-transparent', 'text-gray-500');
+                });
+                tab.classList.remove('border-transparent', 'text-gray-500');
+                tab.classList.add('border-primary', 'text-primary');
+
+                // Show/hide tab content (for demo purposes)
+                const tabName = tab.getAttribute('data-tab');
+                console.log('Switched to tab:', tabName);
+            });
+        })();
+    </script>
+</body>
+</html>
